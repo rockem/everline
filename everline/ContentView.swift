@@ -19,7 +19,7 @@ struct ContentView: View {
             }
             .frame(maxWidth: 680)
             .padding(.horizontal, 24)
-            .padding(.top, 56)
+            .padding(.vertical, Self.columnMargin)
             .frame(maxWidth: .infinity)
         }
         .background(Theme.background)
@@ -29,6 +29,9 @@ struct ContentView: View {
             .ignoresSafeArea(.container, edges: .top)
         #endif
     }
+
+    /// The room above the page header and below the note, so the column has the same spacing top and bottom.
+    private static let columnMargin: CGFloat = 56
 
     /// The height of the title bar the window no longer has: room for the traffic-light buttons on macOS.
     private static let windowButtonsBand: CGFloat = {

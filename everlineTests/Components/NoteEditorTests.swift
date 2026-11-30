@@ -104,6 +104,22 @@ final class NoteEditorTests: XCTestCase {
         XCTAssertEqual(attributes[.kern] as? CGFloat ?? 0, -0.16, accuracy: 0.001, file: file, line: line)
     }
 
+    func testSelectionBandCoversTheFullHeightOfTheSelectedLines() throws {
+        box.text = (1 ... 10).map { "line \($0)" }.joined(separator: "\n")
+        let textView = try XCTUnwrap(host() as? NoteTextView)
+        let layout = try XCTUnwrap(textView.layoutManager)
+        let fragment = { (character: Int) -> NSRect in
+            layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: character), effectiveRange: nil)
+                .offsetBy(dx: 0, dy: textView.textContainerOrigin.y)
+        }
+
+        let band = textView.selectionBand(of: [NSValue(range: NSRange(location: 7, length: 12))])
+
+        XCTAssertTrue(band.contains(fragment(7)))
+        XCTAssertTrue(band.contains(fragment(18)))
+        XCTAssertEqual(band.width, textView.bounds.width)
+    }
+
     func testTextIsCenteredInItsLine() throws {
         box.text = "abc"
         let textView = host()

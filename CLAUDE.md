@@ -90,7 +90,9 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
 - `PageHeader` shows the selected day as a large title; the header and the editor share one centered column (680 pt at
   most). The text view draws the empty-page placeholder itself (a label on iOS), so it lines up with the real text. Note
   text is centered in its 1.8 line height with `baselineOffset`, and the caret is cut down to the font height
-  (`NoteTypography.caretRect(in:)`).
+  (`NoteTypography.caretRect(in:)`). Because lines are taller than their glyphs, `NoteTextView` repaints the full line
+  height of the old and new selection on every selection change; without that, stray lines of old highlights stayed
+  behind (issue #23).
 - Tests locate elements by accessibility identifier: `note-editor`, `day-YYYY-MM-DD`, `previous-week`, `next-week`,
   `note-dot` (the dot under a day whose note has text), `page-title`.
 
