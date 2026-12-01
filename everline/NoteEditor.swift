@@ -35,6 +35,29 @@ import SwiftUI
             needsDisplay = true
         }
 
+        /// The full-width band of lines the ranges touch, at full line height. A selection is highlighted over the
+        /// whole (taller than the glyphs) line, so repainting only the glyph area leaves stray edges of old ones.
+        func selectionBand(of ranges: [NSValue]) -> NSRect {
+            guard let layout = layoutManager else { return .zero }
+            var band = NSRect.null
+            for value in ranges {
+                let glyphs = layout.glyphRange(forCharacterRange: value.rangeValue, actualCharacterRange: nil)
+                let first = layout.lineFragmentRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+                let last = layout.lineFragmentRect(forGlyphAt: max(glyphs.location, NSMaxRange(glyphs) - 1),
+                                                   effectiveRange: nil)
+                band = band.union(first).union(last)
+            }
+            guard !band.isNull else { return .zero }
+            return NSRect(x: 0, y: band.minY + textContainerOrigin.y, width: bounds.width, height: band.height)
+                .insetBy(dx: 0, dy: -2)
+        }
+
+        override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+            let before = selectionBand(of: selectedRanges)
+            super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+            setNeedsDisplay(before.union(selectionBand(of: ranges)))
+        }
+
         /// The line is taller than the font, so the caret is cut down to the font's height, centered.
         override func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool) {
             super.drawInsertionPoint(in: NoteTypography.caretRect(in: rect), color: color, turnedOn: flag)
