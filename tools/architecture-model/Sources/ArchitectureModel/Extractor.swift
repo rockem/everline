@@ -1,0 +1,231 @@
+import Foundation
+import SwiftParser
+import SwiftSyntax
+
+/// Reads Swift sources and builds the `ArchitectureModel`. Names are matched textually (no type checking), so two
+/// unrelated types with the same simple name are not told apart; such references are left out.
+public enum ArchitectureExtractor {
+    public static func extract(_ files: [SourceFile]) -> ArchitectureModel {
+        let parsed = files.map { ($0, Parser.parse(source: $0.text)) }
+        let declared = Declarations()
+        for (file, tree) in parsed {
+            Walker(file: file, tree: tree, declarations: declared, known: nil).walk(tree)
+        }
+        let known = Dictionary(grouping: declared.types.keys) { $0.split(separator: ".").last.map(String.init) ?? $0 }
+        for (file, tree) in parsed {
+            Walker(file: file, tree: tree, declarations: declared, known: known).walk(tree)
+        }
+        return ArchitectureModel(types: declared.types.values.sorted { $0.name < $1.name },
+                                 edges: declared.edges.sorted { ($0.from, $0.to, $0.kind) < ($1.from, $1.to, $1.kind) })
+    }
+}
+
+private final class Declarations {
+    var types: [String: TypeInfo] = [:]
+    var edges: Set<Edge> = []
+}
+
+private final class Walker: SyntaxVisitor {
+    private let file: SourceFile
+    private let converter: SourceLocationConverter
+    private let declarations: Declarations
+    /// Simple type name to the full names declared with it; nil in the first pass, which only collects declarations.
+    private let known: [String: [String]]?
+    /// The enclosing declarations, nil for ones that are not recorded (declared inside a body).
+    private var stack: [String?] = []
+    private var bodyDepth = 0
+    private var inheritanceDepth = 0
+
+    init(file: SourceFile, tree: SourceFileSyntax, declarations: Declarations, known: [String: [String]]?) {
+        self.file = file
+        converter = SourceLocationConverter(fileName: file.path, tree: tree)
+        self.declarations = declarations
+        self.known = known
+        super.init(viewMode: .sourceAccurate)
+    }
+
+    private var owner: String? { stack.last ?? nil }
+
+    // MARK: Types
+
+    override func visit(_ node: StructDeclSyntax) -> SyntaxVisitorContinueKind {
+        enter(node, name: node.name.text, kind: "struct")
+    }
+
+    override func visitPost(_: StructDeclSyntax) { stack.removeLast() }
+
+    override func visit(_ node: ClassDeclSyntax) -> SyntaxVisitorContinueKind {
+        enter(node, name: node.name.text, kind: "class")
+    }
+
+    override func visitPost(_: ClassDeclSyntax) { stack.removeLast() }
+
+    override func visit(_ node: EnumDeclSyntax) -> SyntaxVisitorContinueKind {
+        enter(node, name: node.name.text, kind: "enum")
+    }
+
+    override func visitPost(_: EnumDeclSyntax) { stack.removeLast() }
+
+    override func visit(_ node: ActorDeclSyntax) -> SyntaxVisitorContinueKind {
+        enter(node, name: node.name.text, kind: "actor")
+    }
+
+    override func visitPost(_: ActorDeclSyntax) { stack.removeLast() }
+
+    override func visit(_ node: ProtocolDeclSyntax) -> SyntaxVisitorContinueKind {
+        enter(node, name: node.name.text, kind: "protocol")
+    }
+
+    override func visitPost(_: ProtocolDeclSyntax) { stack.removeLast() }
+
+    override func visit(_ node: ExtensionDeclSyntax) -> SyntaxVisitorContinueKind {
+        enter(node, name: node.extendedType.trimmedDescription, kind: "extension")
+    }
+
+    override func visitPost(_: ExtensionDeclSyntax) { stack.removeLast() }
+
+    private func enter(_ node: some DeclGroupSyntax, name: String, kind: String) -> SyntaxVisitorContinueKind {
+        guard bodyDepth == 0 else {
+            stack.append(nil)
+            return .visitChildren
+        }
+        let isExtension = kind == "extension"
+        let full = isExtension || owner == nil ? name : "\(owner ?? "").\(name)"
+        stack.append(full)
+        guard known == nil else { return .visitChildren }
+        var info = declarations.types[full] ?? TypeInfo(
+            name: full, kind: kind, file: file.path,
+            line: converter.location(for: node.positionAfterSkippingLeadingTrivia).line,
+            access: Self.access(of: node.modifiers), attributes: [], doc: Self.doc(of: node), conformsTo: [],
+            members: []
+        )
+        if info.kind == "extension", !isExtension { info.kind = kind }
+        for inherited in node.inheritanceClause?.inheritedTypes ?? [] {
+            let text = inherited.type.trimmedDescription
+            if !info.conformsTo.contains(text) { info.conformsTo.append(text) }
+        }
+        for attribute in node.attributes.compactMap({ $0.as(AttributeSyntax.self) }) {
+            let text = attribute.attributeName.trimmedDescription
+            if !info.attributes.contains(text) { info.attributes.append(text) }
+        }
+        declarations.types[full] = info
+        return .visitChildren
+    }
+
+    // MARK: Members
+
+    override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+        let generics = node.genericParameterClause?.trimmedDescription ?? ""
+        record("func", node.name.text, "func \(node.name.text)\(generics)\(node.signature.trimmedDescription)",
+               node.modifiers)
+        return .visitChildren
+    }
+
+    override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
+        let optional = node.optionalMark?.text ?? ""
+        record("init", "init", "init\(optional)\(node.signature.trimmedDescription)", node.modifiers)
+        return .visitChildren
+    }
+
+    override func visit(_ node: VariableDeclSyntax) -> SyntaxVisitorContinueKind {
+        let kind = node.bindingSpecifier.text
+        for binding in node.bindings {
+            let name = binding.pattern.trimmedDescription
+            let type = binding.typeAnnotation.map { ": \($0.type.trimmedDescription)" } ?? ""
+            record(kind, name, "\(kind) \(name)\(type)", node.modifiers)
+        }
+        return .visitChildren
+    }
+
+    override func visit(_ node: EnumCaseDeclSyntax) -> SyntaxVisitorContinueKind {
+        for element in node.elements {
+            let parameters = element.parameterClause?.trimmedDescription ?? ""
+            record("case", element.name.text, "case \(element.name.text)\(parameters)", node.modifiers)
+        }
+        return .visitChildren
+    }
+
+    override func visit(_ node: TypeAliasDeclSyntax) -> SyntaxVisitorContinueKind {
+        record("typealias", node.name.text, "typealias \(node.name.text)", node.modifiers)
+        return .visitChildren
+    }
+
+    private func record(_ kind: String, _ name: String, _ signature: String, _ modifiers: DeclModifierListSyntax) {
+        guard known == nil, bodyDepth == 0, let owner, var info = declarations.types[owner] else { return }
+        let member = Member(kind: kind, name: name, signature: signature, access: Self.access(of: modifiers),
+                            isStatic: modifiers.contains { $0.name.text == "static" || $0.name.text == "class" })
+        if !info.members.contains(member) {
+            info.members.append(member)
+            declarations.types[owner] = info
+        }
+    }
+
+    // MARK: Dependencies
+
+    override func visit(_: CodeBlockSyntax) -> SyntaxVisitorContinueKind {
+        bodyDepth += 1
+        return .visitChildren
+    }
+
+    override func visitPost(_: CodeBlockSyntax) { bodyDepth -= 1 }
+
+    override func visit(_: AccessorBlockSyntax) -> SyntaxVisitorContinueKind {
+        bodyDepth += 1
+        return .visitChildren
+    }
+
+    override func visitPost(_: AccessorBlockSyntax) { bodyDepth -= 1 }
+
+    override func visit(_: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
+        bodyDepth += 1
+        return .visitChildren
+    }
+
+    override func visitPost(_: ClosureExprSyntax) { bodyDepth -= 1 }
+
+    override func visit(_: InitializerClauseSyntax) -> SyntaxVisitorContinueKind {
+        bodyDepth += 1
+        return .visitChildren
+    }
+
+    override func visitPost(_: InitializerClauseSyntax) { bodyDepth -= 1 }
+
+    override func visit(_: InheritanceClauseSyntax) -> SyntaxVisitorContinueKind {
+        inheritanceDepth += 1
+        return .visitChildren
+    }
+
+    override func visitPost(_: InheritanceClauseSyntax) { inheritanceDepth -= 1 }
+
+    override func visit(_ node: IdentifierTypeSyntax) -> SyntaxVisitorContinueKind {
+        reference(node.name.text)
+        return .visitChildren
+    }
+
+    override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
+        reference(node.baseName.text)
+        return .visitChildren
+    }
+
+    private func reference(_ simpleName: String) {
+        guard let known, let owner, let targets = known[simpleName], targets.count == 1, let target = targets.first,
+              target != owner else { return }
+        let kind = inheritanceDepth > 0 ? "conforms" : (bodyDepth > 0 ? "uses" : "signature")
+        declarations.edges.insert(Edge(from: owner, to: target, kind: kind))
+    }
+
+    // MARK: Helpers
+
+    private static func access(of modifiers: DeclModifierListSyntax) -> String {
+        let levels = ["open", "public", "package", "internal", "fileprivate", "private"]
+        let names = modifiers.filter { $0.detail == nil }.map(\.name.text)
+        return levels.first { names.contains($0) } ?? "internal"
+    }
+
+    private static func doc(of node: some SyntaxProtocol) -> String {
+        node.leadingTrivia.compactMap { piece -> String? in
+            guard case let .docLineComment(text) = piece else { return nil }
+            return text.dropFirst(3).trimmingCharacters(in: .whitespaces)
+        }.joined(separator: " ")
+    }
+}

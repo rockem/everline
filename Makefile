@@ -5,7 +5,7 @@ DERIVED_DATA := build
 VERSION ?= 0.0.0
 BUILD ?= 1
 
-.PHONY: test package buildserver clean
+.PHONY: test package buildserver architecture clean
 
 test:
 	xcodebuild test -project $(PROJECT) -scheme $(SCHEME) -destination '$(DESTINATION)'
@@ -24,6 +24,10 @@ package:
 # Editor support: lets sourcekit-lsp (Neovim, VS Code) resolve the whole Xcode project. Needs xcode-build-server.
 buildserver:
 	xcode-build-server config -project $(PROJECT) -scheme $(SCHEME)
+
+# The architecture model (types, members, dependencies) of the app as JSON, for the architecture page.
+architecture:
+	swift run --package-path tools/architecture-model architecture-model --root . --output docs/architecture/model.json everline
 
 clean:
 	rm -rf $(DERIVED_DATA) dist

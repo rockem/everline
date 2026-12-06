@@ -14,6 +14,9 @@ with plans in `docs/superpowers/plans/`.
   (use `everlineUITests/EverlineE2ETests/<name>` for e2e tests)
 - iOS compile check (no iOS tests exist): `xcodebuild -project everline.xcodeproj -scheme everline
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
+- Architecture model of the app as JSON (`docs/architecture/model.json`: types, members, dependencies), made by the
+  SwiftSyntax tool in `tools/architecture-model` (its own package, not part of the app; `swift test` runs its tests):
+  `make architecture`
 - Package an unsigned release zip: `make package VERSION=0.0.1 BUILD=1` (VERSION must be `MAJOR.MINOR.PATCH`)
 - Editor LSP setup (Neovim etc.; needs `xcode-build-server`): `make buildserver`, then build once and restart the LSP
 - Lint everything: `pre-commit run --all-files` (needs Docker for the SwiftLint image). SwiftLint alone:
@@ -95,6 +98,11 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   behind (issue #23).
 - Tests locate elements by accessibility identifier: `note-editor`, `day-YYYY-MM-DD`, `previous-week`, `next-week`,
   `note-dot` (the dot under a day whose note has text), `page-title`.
+
+## After a plan
+
+When a plan or feature is finished (tests green), run the `architecture-page` agent (`.claude/agents/`): it regenerates
+`docs/architecture/model.json` and updates the page `docs/architecture/index.html`.
 
 ## Delivery
 

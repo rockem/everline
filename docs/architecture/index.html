@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everline architecture</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf8; --surface: #ffffff; --band: #f1efea; --text: #1d1c1a; --muted: #5d5a54; --line: #cfcac0;
+  --edge: #55524c; --edge-light: #aaa59b; --accent: #1f5fbf; --code: #f3f1ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151514; --surface: #222220; --band: #1c1c1a; --text: #eceae5; --muted: #aaa69d; --line: #45433e;
+    --edge: #c4c0b7; --edge-light: #6d6a63; --accent: #8ab4ff; --code: #2a2a27;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+header { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 18px; margin: 0 0 8px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+legend { float: left; margin-right: 8px; color: var(--muted); padding: 0; }
+label { white-space: nowrap; }
+input[type=search], button { font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.key svg { vertical-align: middle; margin-right: 4px; }
+main { padding: 12px 16px; overflow: auto; }
+body.open main { margin-right: 400px; }
+#graph { display: block; margin: 0 auto; }
+.band { fill: var(--band); }
+.band-label { fill: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.edge { fill: none; stroke: var(--edge); stroke-width: 1.2; opacity: .6; }
+.edge.via { stroke-dasharray: 6 4; }
+.edge.uses { stroke: var(--edge-light); stroke-width: .8; }
+.edge.hot { opacity: 1; stroke: var(--accent); stroke-width: 2; }
+.edge.uses.hot { stroke-width: 1.1; }
+.edge.cold { opacity: .06; }
+.head { fill: var(--edge); }
+.head-light { fill: var(--edge-light); }
+.head-hot { fill: var(--accent); }
+.node { cursor: pointer; outline: none; }
+.node rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.node text { fill: var(--text); font-size: 12.5px; }
+.node .kind, .node .impl { fill: var(--muted); font-size: 10px; }
+.node .impl { fill: var(--accent); }
+.node.hot rect { stroke: var(--accent); stroke-width: 2; }
+.node.focus rect, .node.selected rect { stroke: var(--accent); stroke-width: 3.5; }
+.node:focus-visible rect { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 2; }
+.node.cold { opacity: .25; }
+#panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; overflow-y: auto; background: var(--surface);
+  border-left: 1px solid var(--line); padding: 14px 16px 32px; box-shadow: -4px 0 16px rgb(0 0 0 / .12); }
+#panel[hidden] { display: none; }
+#panel h2 { margin: 0 44px 4px 0; font-size: 18px; overflow-wrap: anywhere; }
+#panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; }
+#close { position: absolute; top: 10px; right: 12px; }
+.meta { color: var(--muted); overflow-wrap: anywhere; }
+#panel ul { list-style: none; margin: 0; padding: 0; }
+#panel li { margin: 0 0 4px; }
+code { display: block; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--code); border-radius: 4px;
+  padding: 4px 7px; white-space: pre-wrap; overflow-wrap: anywhere; }
+summary { cursor: pointer; color: var(--muted); margin: 4px 0; }
+a { color: var(--accent); }
+#status { color: var(--muted); }
+@media (max-width: 800px) {
+  body.open main { margin-right: 0; padding-bottom: 70vh; }
+  #panel { top: auto; left: 0; width: auto; height: 68vh; border-left: 0; border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0; box-shadow: 0 -4px 16px rgb(0 0 0 / .2); }
+  main { padding: 8px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Everline architecture</h1>
+  <div class="controls">
+    <input type="search" id="search" placeholder="Search types" aria-label="Search types">
+    <fieldset id="kinds"><legend>Edges</legend></fieldset>
+    <fieldset id="layers"><legend>Layers</legend></fieldset>
+    <button type="button" id="reset">Reset view</button>
+    <span id="status" role="status"></span>
+  </div>
+  <div class="key">
+    <span><svg width="34" height="8" aria-hidden="true"><path class="edge" d="M0 4H34"/></svg>signature (solid)</span>
+    <span><svg width="34" height="8" aria-hidden="true"><path class="edge uses" d="M0 4H34"/></svg>uses (thin, light)</span>
+    <span><svg width="34" height="8" aria-hidden="true"><path class="edge via" d="M0 4H34"/></svg>through a protocol (dashed)</span>
+    <span>Arrows point from a type to what it depends on. Indented boxes are nested types.</span>
+  </div>
+</header>
+<main><svg id="graph" role="group" aria-label="Type dependency graph"></svg></main>
+<aside id="panel" hidden aria-labelledby="title">
+  <button type="button" id="close" aria-label="Close panel">Close</button>
+  <div id="detail"></div>
+</aside>
+<script type="application/json" id="model">{"edges":[{"from":"AutosaveTimer","kind":"signature","to":"AutosaveTiming"},{"from":"AutosaveTimer","kind":"signature","to":"ScheduledWork"},{"from":"AutosaveTimer","kind":"signature","to":"Scheduler"},{"from":"ContentView","kind":"uses","to":"NoteEditor"},{"from":"ContentView","kind":"signature","to":"NoteRangeModel"},{"from":"ContentView","kind":"uses","to":"PageHeader"},{"from":"ContentView","kind":"uses","to":"Theme"},{"from":"ContentView","kind":"uses","to":"WeekStrip"},{"from":"DayCalendar","kind":"signature","to":"Day"},{"from":"DayCalendar","kind":"uses","to":"Day"},{"from":"DispatchWorkItem","kind":"conforms","to":"ScheduledWork"},{"from":"Fonts","kind":"signature","to":"Fonts.Weight"},{"from":"MainQueueScheduler","kind":"uses","to":"DispatchWorkItem"},{"from":"MainQueueScheduler","kind":"signature","to":"ScheduledWork"},{"from":"MainQueueScheduler","kind":"conforms","to":"Scheduler"},{"from":"Migrations","kind":"signature","to":"Migrations.File"},{"from":"Migrations","kind":"uses","to":"Migrations.File"},{"from":"Migrations","kind":"uses","to":"NotebookDatabase"},{"from":"MyApp","kind":"uses","to":"ContentView"},{"from":"MyApp","kind":"uses","to":"Fonts"},{"from":"MyApp","kind":"signature","to":"Notebook"},{"from":"MyApp","kind":"uses","to":"Notebook"},{"from":"NoteEditor","kind":"signature","to":"NoteEditor.Coordinator"},{"from":"NoteEditor","kind":"uses","to":"NoteEditor.Coordinator"},{"from":"NoteEditor","kind":"uses","to":"NoteTextView"},{"from":"NoteEditor","kind":"uses","to":"NoteTypography"},{"from":"NoteEditor","kind":"uses","to":"Theme"},{"from":"NotePersistor","kind":"signature","to":"AppLifecycle"},{"from":"NotePersistor","kind":"uses","to":"AppLifecycle"},{"from":"NotePersistor","kind":"uses","to":"AutosaveTimer"},{"from":"NotePersistor","kind":"signature","to":"AutosaveTiming"},{"from":"NotePersistor","kind":"signature","to":"Day"},{"from":"NotePersistor","kind":"uses","to":"MainQueueScheduler"},{"from":"NotePersistor","kind":"signature","to":"NoteRangeModel"},{"from":"NotePersistor","kind":"conforms","to":"NoteRangeObserver"},{"from":"NotePersistor","kind":"signature","to":"NoteStore"},{"from":"NotePersistor","kind":"signature","to":"Scheduler"},{"from":"NoteRangeModel","kind":"signature","to":"Day"},{"from":"NoteRangeModel","kind":"signature","to":"DayCalendar"},{"from":"NoteRangeModel","kind":"signature","to":"NoteRangeObserver"},{"from":"NoteRangeObserver","kind":"signature","to":"Day"},{"from":"NoteStore","kind":"signature","to":"Day"},{"from":"NoteStore","kind":"signature","to":"Scope"},{"from":"NoteTextView","kind":"uses","to":"NoteTypography"},{"from":"NoteTextView","kind":"uses","to":"Theme"},{"from":"NoteTypography","kind":"uses","to":"Theme"},{"from":"Notebook","kind":"signature","to":"AppLifecycle"},{"from":"Notebook","kind":"uses","to":"AppLifecycle"},{"from":"Notebook","kind":"signature","to":"AutosaveTiming"},{"from":"Notebook","kind":"signature","to":"Day"},{"from":"Notebook","kind":"uses","to":"Day"},{"from":"Notebook","kind":"signature","to":"DayCalendar"},{"from":"Notebook","kind":"uses","to":"DayCalendar"},{"from":"Notebook","kind":"uses","to":"MainQueueScheduler"},{"from":"Notebook","kind":"signature","to":"NotePersistor"},{"from":"Notebook","kind":"uses","to":"NotePersistor"},{"from":"Notebook","kind":"signature","to":"NoteRangeModel"},{"from":"Notebook","kind":"uses","to":"NoteRangeModel"},{"from":"Notebook","kind":"signature","to":"NoteStore"},{"from":"Notebook","kind":"uses","to":"NoteStore"},{"from":"Notebook","kind":"uses","to":"NotebookDatabase"},{"from":"Notebook","kind":"uses","to":"RetryingNoteStore"},{"from":"Notebook","kind":"uses","to":"SQLiteNoteStore"},{"from":"Notebook","kind":"signature","to":"Scheduler"},{"from":"NotebookDatabase","kind":"uses","to":"Migrations"},{"from":"PageHeader","kind":"signature","to":"Day"},{"from":"PageHeader","kind":"signature","to":"DayCalendar"},{"from":"PageHeader","kind":"uses","to":"Fonts"},{"from":"PageHeader","kind":"uses","to":"Theme"},{"from":"PlatformColor","kind":"uses","to":"RGB"},{"from":"RetryingNoteStore","kind":"signature","to":"Day"},{"from":"RetryingNoteStore","kind":"conforms","to":"NoteStore"},{"from":"RetryingNoteStore","kind":"signature","to":"NoteStore"},{"from":"RetryingNoteStore","kind":"signature","to":"Scope"},{"from":"SQLiteNoteStore","kind":"signature","to":"Day"},{"from":"SQLiteNoteStore","kind":"uses","to":"Day"},{"from":"SQLiteNoteStore","kind":"conforms","to":"NoteStore"},{"from":"SQLiteNoteStore","kind":"signature","to":"NotebookDatabase"},{"from":"SQLiteNoteStore","kind":"signature","to":"Scope"},{"from":"SQLiteNoteStore","kind":"uses","to":"Scope"},{"from":"Scheduler","kind":"signature","to":"ScheduledWork"},{"from":"Theme","kind":"uses","to":"Color"},{"from":"Theme","kind":"uses","to":"PlatformColor"},{"from":"WeekStrip","kind":"signature","to":"Color"},{"from":"WeekStrip","kind":"uses","to":"Color"},{"from":"WeekStrip","kind":"signature","to":"Day"},{"from":"WeekStrip","kind":"uses","to":"Fonts"},{"from":"WeekStrip","kind":"signature","to":"NoteRangeModel"},{"from":"WeekStrip","kind":"uses","to":"Theme"}],"types":[{"access":"internal","attributes":[],"conformsTo":[],"doc":"Tells its listener that the app is leaving: about to quit, a window closing, or (on iOS) going to the background, which the app reports with `leaving()`. It says nothing about what to do then.","file":"everline/AppLifecycle.swift","kind":"class","line":8,"members":[{"access":"internal","isStatic":false,"kind":"var","name":"onLeaving","signature":"var onLeaving: () -> Void"},{"access":"private","isStatic":false,"kind":"let","name":"center","signature":"let center: NotificationCenter"},{"access":"private","isStatic":false,"kind":"var","name":"observers","signature":"var observers: [NSObjectProtocol]"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(center: NotificationCenter = .default)"},{"access":"internal","isStatic":false,"kind":"func","name":"leaving","signature":"func leaving()"}],"name":"AppLifecycle"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"Fires once after a pause in editing, or at the deadline when editing never pauses, whichever comes first.","file":"everline/AutosaveTimer.swift","kind":"class","line":12,"members":[{"access":"private","isStatic":false,"kind":"let","name":"timing","signature":"let timing: AutosaveTiming"},{"access":"private","isStatic":false,"kind":"let","name":"scheduler","signature":"let scheduler: Scheduler"},{"access":"private","isStatic":false,"kind":"let","name":"onFire","signature":"let onFire: () -> Void"},{"access":"private","isStatic":false,"kind":"var","name":"idle","signature":"var idle: ScheduledWork?"},{"access":"private","isStatic":false,"kind":"var","name":"deadline","signature":"var deadline: ScheduledWork?"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(timing: AutosaveTiming, scheduler: Scheduler, onFire: @escaping () -> Void)"},{"access":"internal","isStatic":false,"kind":"func","name":"edited","signature":"func edited()"},{"access":"private","isStatic":false,"kind":"func","name":"fire","signature":"func fire()"},{"access":"internal","isStatic":false,"kind":"func","name":"stop","signature":"func stop()"}],"name":"AutosaveTimer"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"How long typing may pause before a save, and the most a save may be put off while typing goes on.","file":"everline/AutosaveTimer.swift","kind":"struct","line":4,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"idle","signature":"let idle: TimeInterval"},{"access":"internal","isStatic":false,"kind":"let","name":"deadline","signature":"let deadline: TimeInterval"},{"access":"internal","isStatic":true,"kind":"let","name":"standard","signature":"let standard"}],"name":"AutosaveTiming"},{"access":"private","attributes":[],"conformsTo":[],"doc":"","file":"everline/Theme.swift","kind":"extension","line":61,"members":[{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(light: UInt32, dark: UInt32)"}],"name":"Color"},{"access":"internal","attributes":[],"conformsTo":["View"],"doc":"","file":"everline/ContentView.swift","kind":"struct","line":3,"members":[{"access":"private","isStatic":false,"kind":"var","name":"model","signature":"var model: NoteRangeModel"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(model: NoteRangeModel)"},{"access":"internal","isStatic":false,"kind":"var","name":"body","signature":"var body: some View"},{"access":"private","isStatic":true,"kind":"let","name":"columnMargin","signature":"let columnMargin: CGFloat"},{"access":"private","isStatic":true,"kind":"let","name":"windowButtonsBand","signature":"let windowButtonsBand: CGFloat"}],"name":"ContentView"},{"access":"internal","attributes":[],"conformsTo":["Hashable","Comparable","Identifiable"],"doc":"A calendar day, independent of time zone and time of day. Pure data: use `DayCalendar` for date arithmetic.","file":"everline/Day.swift","kind":"struct","line":4,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"year","signature":"let year: Int"},{"access":"internal","isStatic":false,"kind":"let","name":"month","signature":"let month: Int"},{"access":"internal","isStatic":false,"kind":"let","name":"day","signature":"let day: Int"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(_ year: Int, _ month: Int, _ day: Int)"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init?(iso: String)"},{"access":"private","isStatic":true,"kind":"func","name":"daysIn","signature":"func daysIn(month: Int, year: Int) -> Int"},{"access":"private","isStatic":true,"kind":"func","name":"isLeap","signature":"func isLeap(_ year: Int) -> Bool"},{"access":"internal","isStatic":false,"kind":"var","name":"id","signature":"var id: String"},{"access":"internal","isStatic":true,"kind":"func","name":"\u003c","signature":"func \u003c(lhs: Day, rhs: Day) -> Bool"}],"name":"Day"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"Date arithmetic for `Day`s through one `Calendar`, which also decides the first day of the week.","file":"everline/DayCalendar.swift","kind":"struct","line":4,"members":[{"access":"private","isStatic":false,"kind":"let","name":"calendar","signature":"let calendar: Calendar"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(_ calendar: Calendar)"},{"access":"internal","isStatic":false,"kind":"func","name":"week","signature":"func week(of day: Day) -> [Day]"},{"access":"internal","isStatic":false,"kind":"func","name":"date","signature":"func date(of day: Day) -> Date"},{"access":"internal","isStatic":false,"kind":"func","name":"formatStyle","signature":"func formatStyle() -> Date.FormatStyle"},{"access":"internal","isStatic":false,"kind":"func","name":"adding","signature":"func adding(days: Int, to day: Day) -> Day"},{"access":"internal","isStatic":false,"kind":"func","name":"day","signature":"func day(of date: Date) -> Day"}],"name":"DayCalendar"},{"access":"internal","attributes":[],"conformsTo":["ScheduledWork"],"doc":"","file":"everline/Scheduler.swift","kind":"extension","line":12,"members":[],"name":"DispatchWorkItem"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"The bundled typefaces: Manrope for the interface and IBM Plex Mono for notes. They are registered in code, the same way on macOS and iOS, so no Info.plist keys are needed. A missing font falls back to the system font.","file":"everline/Fonts.swift","kind":"enum","line":6,"members":[{"access":"private","isStatic":true,"kind":"let","name":"registered","signature":"let registered: Void"},{"access":"internal","isStatic":true,"kind":"func","name":"register","signature":"func register()"},{"access":"internal","isStatic":true,"kind":"func","name":"ui","signature":"func ui(_ size: CGFloat, _ weight: Weight) -> Font"}],"name":"Fonts"},{"access":"internal","attributes":[],"conformsTo":["String"],"doc":"","file":"everline/Fonts.swift","kind":"enum","line":7,"members":[{"access":"internal","isStatic":false,"kind":"case","name":"regular","signature":"case regular"},{"access":"internal","isStatic":false,"kind":"case","name":"medium","signature":"case medium"},{"access":"internal","isStatic":false,"kind":"case","name":"semibold","signature":"case semibold"}],"name":"Fonts.Weight"},{"access":"internal","attributes":[],"conformsTo":["Scheduler"],"doc":"","file":"everline/Scheduler.swift","kind":"struct","line":14,"members":[{"access":"internal","isStatic":false,"kind":"func","name":"after","signature":"func after(_ seconds: TimeInterval, run work: @escaping () -> Void) -> ScheduledWork"}],"name":"MainQueueScheduler"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"The schema history: one SQL file per step in `Migrations/`, named `NNNN-description.sql`. Each step runs once, in order, on every database that has not seen it yet. A step that has shipped is never edited; a change to the schema is a new file with the next number.","file":"everline/SQLite/Migrations.swift","kind":"enum","line":7,"members":[{"access":"internal","isStatic":true,"kind":"func","name":"migrate","signature":"func migrate(_ queue: DatabaseQueue) throws"},{"access":"private","isStatic":true,"kind":"func","name":"createMigrator","signature":"func createMigrator() throws -> DatabaseMigrator"},{"access":"internal","isStatic":true,"kind":"func","name":"files","signature":"func files() throws -> [File]"}],"name":"Migrations"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"","file":"everline/SQLite/Migrations.swift","kind":"struct","line":8,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"name","signature":"let name: String"},{"access":"internal","isStatic":false,"kind":"let","name":"sql","signature":"let sql: String"}],"name":"Migrations.File"},{"access":"internal","attributes":["main"],"conformsTo":["App"],"doc":"","file":"everline/MyApp.swift","kind":"struct","line":3,"members":[{"access":"private","isStatic":false,"kind":"let","name":"notebook","signature":"let notebook: Notebook"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init()"},{"access":"private","isStatic":false,"kind":"var","name":"scenePhase","signature":"var scenePhase"},{"access":"internal","isStatic":false,"kind":"var","name":"body","signature":"var body: some Scene"}],"name":"MyApp"},{"access":"internal","attributes":[],"conformsTo":["NSViewRepresentable","UIViewRepresentable"],"doc":"","file":"everline/NoteEditor.swift","kind":"struct","line":67,"members":[{"access":"internal","isStatic":false,"kind":"var","name":"text","signature":"var text: String"},{"access":"internal","isStatic":false,"kind":"func","name":"makeCoordinator","signature":"func makeCoordinator() -> Coordinator"},{"access":"internal","isStatic":false,"kind":"func","name":"makeNSView","signature":"func makeNSView(context: Context) -> NSScrollView"},{"access":"fileprivate","isStatic":false,"kind":"func","name":"setupEditorView","signature":"func setupEditorView(_ textView: NSTextView, _ context: NoteEditor.Context)"},{"access":"private","isStatic":false,"kind":"func","name":"applyTypography","signature":"func applyTypography(to textView: NSTextView)"},{"access":"internal","isStatic":false,"kind":"func","name":"updateNSView","signature":"func updateNSView(_ nsView: NSScrollView, context: Context)"},{"access":"internal","isStatic":false,"kind":"func","name":"makeUIView","signature":"func makeUIView(context: Context) -> UITextView"},{"access":"internal","isStatic":false,"kind":"func","name":"updateUIView","signature":"func updateUIView(_ uiView: UITextView, context: Context)"}],"name":"NoteEditor"},{"access":"internal","attributes":[],"conformsTo":["NSObject","NSTextStorageDelegate","NSTextViewDelegate","UITextViewDelegate"],"doc":"","file":"everline/NoteEditor.swift","kind":"class","line":119,"members":[{"access":"internal","isStatic":false,"kind":"var","name":"text","signature":"var text: Binding\u003cString>"},{"access":"private","isStatic":false,"kind":"let","name":"editorUndoManager","signature":"let editorUndoManager"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(text: Binding\u003cString>)"},{"access":"internal","isStatic":false,"kind":"func","name":"undoManager","signature":"func undoManager(for _: NSTextView) -> UndoManager?"},{"access":"internal","isStatic":false,"kind":"func","name":"textStorage","signature":"func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions,\n                             range _: NSRange, changeInLength _: Int)"},{"access":"internal","isStatic":false,"kind":"func","name":"textViewDidChange","signature":"func textViewDidChange(_ textView: UITextView)"}],"name":"NoteEditor.Coordinator"},{"access":"internal","attributes":[],"conformsTo":["NoteRangeObserver"],"doc":"Decides when notes are loaded and saved. It listens to the model, keeps the edits not yet saved, writes them when the selection or the range moves, after a pause in typing (or at a deadline while typing goes on), or when the app is leaving, and loads the notes of a range when the model enters it (attaching to the model included). How a failing store is handled is the store's business (see `RetryingNoteStore`), but an edit whose save failed is never dropped: it stays unsaved, is tried again after the next pause, and shows through every load until it is saved.","file":"everline/NotePersistor.swift","kind":"class","line":8,"members":[{"access":"private","isStatic":false,"kind":"let","name":"store","signature":"let store: NoteStore"},{"access":"private","isStatic":false,"kind":"var","name":"model","signature":"var model: NoteRangeModel?"},{"access":"private","isStatic":false,"kind":"var","name":"unsaved","signature":"var unsaved: [Day: String]"},{"access":"private","isStatic":false,"kind":"let","name":"scheduler","signature":"let scheduler: Scheduler"},{"access":"private","isStatic":false,"kind":"let","name":"timing","signature":"let timing: AutosaveTiming"},{"access":"private","isStatic":false,"kind":"var","name":"autosave","signature":"var autosave"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(\n        store: NoteStore,\n        model: NoteRangeModel,\n        scheduler: Scheduler = MainQueueScheduler(),\n        lifecycle: AppLifecycle = AppLifecycle(),\n        timing: AutosaveTiming = .standard\n    )"},{"access":"private","isStatic":false,"kind":"func","name":"load","signature":"func load(_ first: Day, _ last: Day)"},{"access":"internal","isStatic":false,"kind":"func","name":"textEdited","signature":"func textEdited(day: Day, text: String)"},{"access":"internal","isStatic":false,"kind":"func","name":"selectionChanged","signature":"func selectionChanged(to _: Day)"},{"access":"private","isStatic":false,"kind":"func","name":"flush","signature":"func flush()"},{"access":"internal","isStatic":false,"kind":"func","name":"rangeChanged","signature":"func rangeChanged(from first: Day, to last: Day)"}],"name":"NotePersistor"},{"access":"internal","attributes":["Observable"],"conformsTo":[],"doc":"Holds today, the selected day, a range of days (today a week) that can move independently of the selection, and the notes of that range plus the selected day. Passive: it announces changes to its observer and never loads, saves or schedules anything itself.","file":"everline/NoteRangeModel.swift","kind":"class","line":15,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"today","signature":"let today: Day"},{"access":"internal","isStatic":false,"kind":"var","name":"selected","signature":"var selected: Day"},{"access":"internal","isStatic":false,"kind":"var","name":"range","signature":"var range: ClosedRange\u003cDay>"},{"access":"internal","isStatic":false,"kind":"let","name":"calendar","signature":"let calendar: DayCalendar"},{"access":"private","isStatic":false,"kind":"var","name":"notes","signature":"var notes: [Day: String]"},{"access":"internal","isStatic":false,"kind":"var","name":"observer","signature":"var observer: NoteRangeObserver?"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(today: Day, calendar: DayCalendar)"},{"access":"private","isStatic":true,"kind":"func","name":"week","signature":"func week(of day: Day, in calendar: DayCalendar) -> ClosedRange\u003cDay>"},{"access":"internal","isStatic":false,"kind":"var","name":"weekDays","signature":"var weekDays: [Day]"},{"access":"internal","isStatic":false,"kind":"var","name":"text","signature":"var text: String"},{"access":"internal","isStatic":false,"kind":"func","name":"hasNote","signature":"func hasNote(on day: Day) -> Bool"},{"access":"internal","isStatic":false,"kind":"func","name":"loadNotes","signature":"func loadNotes(_ loaded: [Day: String])"},{"access":"internal","isStatic":false,"kind":"func","name":"select","signature":"func select(_ day: Day)"},{"access":"internal","isStatic":false,"kind":"func","name":"nextRange","signature":"func nextRange()"},{"access":"private","isStatic":false,"kind":"func","name":"shiftRange","signature":"func shiftRange(by days: Int)"},{"access":"private","isStatic":false,"kind":"func","name":"move","signature":"func move(to newRange: ClosedRange\u003cDay>)"},{"access":"internal","isStatic":false,"kind":"func","name":"previousRange","signature":"func previousRange()"}],"name":"NoteRangeModel"},{"access":"internal","attributes":[],"conformsTo":["AnyObject"],"doc":"Hears about changes as they happen, with the data in the call, so it never has to read the model mid-change.","file":"everline/NoteRangeModel.swift","kind":"protocol","line":5,"members":[{"access":"internal","isStatic":false,"kind":"func","name":"textEdited","signature":"func textEdited(day: Day, text: String)"},{"access":"internal","isStatic":false,"kind":"func","name":"selectionChanged","signature":"func selectionChanged(to day: Day)"},{"access":"internal","isStatic":false,"kind":"func","name":"rangeChanged","signature":"func rangeChanged(from first: Day, to last: Day)"}],"name":"NoteRangeObserver"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"Where notes live. The app only needs day notes for now.","file":"everline/NoteStore.swift","kind":"protocol","line":9,"members":[{"access":"internal","isStatic":false,"kind":"func","name":"notes","signature":"func notes(scope: Scope, from first: Day, to last: Day) throws -> [Day: String]"},{"access":"internal","isStatic":false,"kind":"func","name":"save","signature":"func save(_ text: String, for day: Day) throws"}],"name":"NoteStore"},{"access":"internal","attributes":[],"conformsTo":["NSTextView","UITextView"],"doc":"The note's text view: takes keyboard focus as soon as it is attached to a window (whenever SwiftUI does that) and draws the placeholder while the page is empty, so it lines up with the real text.","file":"everline/NoteEditor.swift","kind":"class","line":8,"members":[{"access":"internal","isStatic":false,"kind":"var","name":"isShowingPlaceholder","signature":"var isShowingPlaceholder: Bool"},{"access":"internal","isStatic":false,"kind":"func","name":"viewDidMoveToWindow","signature":"func viewDidMoveToWindow()"},{"access":"internal","isStatic":false,"kind":"func","name":"draw","signature":"func draw(_ dirtyRect: NSRect)"},{"access":"internal","isStatic":false,"kind":"func","name":"didChangeText","signature":"func didChangeText()"},{"access":"internal","isStatic":false,"kind":"func","name":"selectionBand","signature":"func selectionBand(of ranges: [NSValue]) -> NSRect"},{"access":"internal","isStatic":false,"kind":"func","name":"setSelectedRanges","signature":"func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool)"},{"access":"internal","isStatic":false,"kind":"func","name":"drawInsertionPoint","signature":"func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool)"},{"access":"private","isStatic":false,"kind":"let","name":"placeholderLabel","signature":"let placeholderLabel"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(frame: CGRect, textContainer: NSTextContainer?)"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init?(coder _: NSCoder)"},{"access":"internal","isStatic":false,"kind":"func","name":"caretRect","signature":"func caretRect(for position: UITextPosition) -> CGRect"},{"access":"internal","isStatic":false,"kind":"var","name":"text","signature":"var text: String!"},{"access":"internal","isStatic":false,"kind":"func","name":"didMoveToWindow","signature":"func didMoveToWindow()"},{"access":"internal","isStatic":false,"kind":"func","name":"layoutSubviews","signature":"func layoutSubviews()"},{"access":"private","isStatic":false,"kind":"func","name":"contentChanged","signature":"func contentChanged()"},{"access":"internal","isStatic":false,"kind":"func","name":"applyTypography","signature":"func applyTypography()"}],"name":"NoteTextView"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"How note text looks: IBM Plex Mono Regular, 16 pt, line height 1.8, letter spacing -0.01 em. Bold lines will be weight 600 once markdown styling arrives.","file":"everline/NoteTypography.swift","kind":"enum","line":5,"members":[{"access":"internal","isStatic":true,"kind":"let","name":"fontName","signature":"let fontName"},{"access":"internal","isStatic":true,"kind":"let","name":"size","signature":"let size: CGFloat"},{"access":"internal","isStatic":true,"kind":"let","name":"lineHeightMultiple","signature":"let lineHeightMultiple: CGFloat"},{"access":"internal","isStatic":true,"kind":"let","name":"letterSpacingEm","signature":"let letterSpacingEm: CGFloat"},{"access":"internal","isStatic":true,"kind":"let","name":"placeholder","signature":"let placeholder"},{"access":"internal","isStatic":true,"kind":"func","name":"halfLeading","signature":"func halfLeading(fontHeight: CGFloat, fontSize: CGFloat) -> CGFloat"},{"access":"internal","isStatic":true,"kind":"var","name":"font","signature":"var font: NSFont"},{"access":"internal","isStatic":true,"kind":"func","name":"attributes","signature":"func attributes(color: NSColor = Theme.noteText) -> [NSAttributedString.Key: Any]"},{"access":"internal","isStatic":true,"kind":"func","name":"caretRect","signature":"func caretRect(in line: NSRect) -> NSRect"},{"access":"internal","isStatic":true,"kind":"var","name":"font","signature":"var font: UIFont"},{"access":"internal","isStatic":true,"kind":"func","name":"attributes","signature":"func attributes(color: UIColor = Theme.noteText) -> [NSAttributedString.Key: Any]"},{"access":"internal","isStatic":true,"kind":"func","name":"caretRect","signature":"func caretRect(in line: CGRect) -> CGRect"}],"name":"NoteTypography"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"The composition root: a model, the persistor that keeps it in step with a store, and the lifetime of both (the model only holds its observer weakly).","file":"everline/Notebook.swift","kind":"class","line":5,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"model","signature":"let model: NoteRangeModel"},{"access":"internal","isStatic":false,"kind":"let","name":"lifecycle","signature":"let lifecycle: AppLifecycle"},{"access":"private","isStatic":false,"kind":"let","name":"persistor","signature":"let persistor: NotePersistor"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(\n        store: NoteStore,\n        today: Day,\n        calendar: DayCalendar,\n        scheduler: Scheduler = MainQueueScheduler(),\n        lifecycle: AppLifecycle = AppLifecycle(),\n        timing: AutosaveTiming = .standard\n    )"},{"access":"internal","isStatic":true,"kind":"func","name":"makeDefault","signature":"func makeDefault() -> Notebook"}],"name":"Notebook"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"The notebook's SQLite file: opens it and brings its schema up to date before anyone uses it.","file":"everline/SQLite/NotebookDatabase.swift","kind":"class","line":5,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"queue","signature":"let queue: DatabaseQueue"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(path: URL) throws"},{"access":"internal","isStatic":true,"kind":"func","name":"defaultLocation","signature":"func defaultLocation(environment: [String: String] = ProcessInfo.processInfo.environment) throws -> URL"},{"access":"private","isStatic":true,"kind":"func","name":"folder","signature":"func folder(named name: String) -> URL"}],"name":"NotebookDatabase"},{"access":"internal","attributes":[],"conformsTo":["View"],"doc":"The selected day as a large title.","file":"everline/PageHeader.swift","kind":"struct","line":4,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"day","signature":"let day: Day"},{"access":"internal","isStatic":false,"kind":"let","name":"calendar","signature":"let calendar: DayCalendar"},{"access":"private","isStatic":false,"kind":"var","name":"titleSize","signature":"var titleSize: CGFloat"},{"access":"internal","isStatic":false,"kind":"var","name":"body","signature":"var body: some View"}],"name":"PageHeader"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"","file":"everline/Theme.swift","kind":"extension","line":43,"members":[{"access":"internal","isStatic":true,"kind":"func","name":"dynamic","signature":"func dynamic(light: UInt32, dark: UInt32) -> PlatformColor"}],"name":"PlatformColor"},{"access":"private","attributes":[],"conformsTo":[],"doc":"","file":"everline/Theme.swift","kind":"struct","line":31,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"red","signature":"let red: Double"},{"access":"internal","isStatic":false,"kind":"let","name":"green","signature":"let green: Double"},{"access":"internal","isStatic":false,"kind":"let","name":"blue","signature":"let blue: Double"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(_ hex: UInt32)"}],"name":"RGB"},{"access":"internal","attributes":[],"conformsTo":["NoteStore"],"doc":"Wraps a store with the failure policy: a failed call is retried a few times, and when the last attempt fails the give-up handler runs (the app's crashes on purpose) before the error is rethrown. Callers never see transient errors.","file":"everline/RetryingNoteStore.swift","kind":"class","line":6,"members":[{"access":"private","isStatic":false,"kind":"let","name":"store","signature":"let store: NoteStore"},{"access":"private","isStatic":false,"kind":"let","name":"attempts","signature":"let attempts: Int"},{"access":"private","isStatic":false,"kind":"let","name":"pause","signature":"let pause: TimeInterval"},{"access":"private","isStatic":false,"kind":"let","name":"onGiveUp","signature":"let onGiveUp: (Error) -> Void"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(\n        _ store: NoteStore,\n        attempts: Int = 3,\n        pause: TimeInterval = 0.2,\n        onGiveUp: @escaping (Error) -> Void = { fatalError(\"Cannot read or write the notebook: \\($0)\") }\n    )"},{"access":"internal","isStatic":false,"kind":"func","name":"notes","signature":"func notes(scope: Scope, from first: Day, to last: Day) throws -> [Day: String]"},{"access":"internal","isStatic":false,"kind":"func","name":"save","signature":"func save(_ text: String, for day: Day) throws"},{"access":"private","isStatic":false,"kind":"func","name":"retrying","signature":"func retrying\u003cT>(_ call: () throws -> T) throws -> T"}],"name":"RetryingNoteStore"},{"access":"internal","attributes":[],"conformsTo":["NoteStore"],"doc":"Notes in the notebook database. GRDB is used as a thin toolkit: the queries are plain SQL.","file":"everline/SQLite/SQLiteNoteStore.swift","kind":"class","line":5,"members":[{"access":"private","isStatic":false,"kind":"let","name":"queue","signature":"let queue: DatabaseQueue"},{"access":"internal","isStatic":false,"kind":"init","name":"init","signature":"init(database: NotebookDatabase)"},{"access":"internal","isStatic":false,"kind":"func","name":"notes","signature":"func notes(scope: Scope, from first: Day, to last: Day) throws -> [Day: String]"},{"access":"internal","isStatic":false,"kind":"func","name":"save","signature":"func save(_ text: String, for day: Day) throws"},{"access":"private","isStatic":true,"kind":"func","name":"delete","signature":"func delete(_ day: Day, in database: Database) throws"},{"access":"private","isStatic":true,"kind":"func","name":"upsert","signature":"func upsert(_ text: String, for day: Day, in database: Database) throws"}],"name":"SQLiteNoteStore"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"","file":"everline/Scheduler.swift","kind":"protocol","line":8,"members":[{"access":"internal","isStatic":false,"kind":"func","name":"cancel","signature":"func cancel()"}],"name":"ScheduledWork"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"Runs work later. Tests swap in a clock they move by hand.","file":"everline/Scheduler.swift","kind":"protocol","line":4,"members":[{"access":"internal","isStatic":false,"kind":"func","name":"after","signature":"func after(_ seconds: TimeInterval, run work: @escaping () -> Void) -> ScheduledWork"}],"name":"Scheduler"},{"access":"internal","attributes":[],"conformsTo":["String"],"doc":"The kind of period a note belongs to. Notes with no scope (arbitrary ranges, undated) have none of these.","file":"everline/NoteStore.swift","kind":"enum","line":4,"members":[{"access":"internal","isStatic":false,"kind":"case","name":"day","signature":"case day"},{"access":"internal","isStatic":false,"kind":"case","name":"week","signature":"case week"},{"access":"internal","isStatic":false,"kind":"case","name":"month","signature":"case month"},{"access":"internal","isStatic":false,"kind":"case","name":"year","signature":"case year"}],"name":"Scope"},{"access":"internal","attributes":[],"conformsTo":[],"doc":"The palette sampled from the issue #21 mockups (light and dark). Text colors that carry meaning are at least 4.5:1 against the background; the placeholder is deliberately fainter (about 3:1).","file":"everline/Theme.swift","kind":"enum","line":11,"members":[{"access":"internal","isStatic":true,"kind":"let","name":"background","signature":"let background"},{"access":"internal","isStatic":true,"kind":"let","name":"divider","signature":"let divider"},{"access":"internal","isStatic":true,"kind":"let","name":"selectedPill","signature":"let selectedPill"},{"access":"internal","isStatic":true,"kind":"let","name":"selectedOutline","signature":"let selectedOutline"},{"access":"internal","isStatic":true,"kind":"let","name":"selectedText","signature":"let selectedText"},{"access":"internal","isStatic":true,"kind":"let","name":"primaryText","signature":"let primaryText"},{"access":"internal","isStatic":true,"kind":"let","name":"secondaryText","signature":"let secondaryText"},{"access":"internal","isStatic":true,"kind":"let","name":"noteDot","signature":"let noteDot"},{"access":"internal","isStatic":true,"kind":"let","name":"noteText","signature":"let noteText"},{"access":"internal","isStatic":true,"kind":"let","name":"placeholder","signature":"let placeholder"}],"name":"Theme"},{"access":"internal","attributes":[],"conformsTo":["View"],"doc":"","file":"everline/WeekStrip.swift","kind":"struct","line":3,"members":[{"access":"internal","isStatic":false,"kind":"let","name":"model","signature":"let model: NoteRangeModel"},{"access":"private","isStatic":false,"kind":"var","name":"rowHeight","signature":"var rowHeight: CGFloat"},{"access":"private","isStatic":false,"kind":"var","name":"labelSize","signature":"var labelSize: CGFloat"},{"access":"private","isStatic":false,"kind":"var","name":"numberSize","signature":"var numberSize: CGFloat"},{"access":"internal","isStatic":false,"kind":"var","name":"body","signature":"var body: some View"},{"access":"private","isStatic":false,"kind":"func","name":"arrow","signature":"func arrow(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View"},{"access":"private","isStatic":false,"kind":"func","name":"dayButton","signature":"func dayButton(_ day: Day) -> some View"},{"access":"private","isStatic":false,"kind":"func","name":"textColor","signature":"func textColor(isSelected: Bool, isToday: Bool) -> Color"},{"access":"private","isStatic":false,"kind":"func","name":"noteDot","signature":"func noteDot(_ hasNote: Bool) -> some View"}],"name":"WeekStrip"}]}</script>
+<script type="application/json" id="notes">{"AppLifecycle":{"layer":"app","purpose":"Reports that the app is leaving (quit, window close, or iOS leaving the foreground) to one listener, without deciding what to do."},"AutosaveTimer":{"layer":"support","purpose":"One-shot timer that fires after a pause in typing or at a deadline while typing continues, whichever comes first."},"AutosaveTiming":{"layer":"support","purpose":"Holds the pause and the deadline durations the autosave timer uses."},"Color":{"layer":"support","purpose":"Private extension of SwiftUI Color that adds an initializer from light and dark hex values."},"ContentView":{"layer":"views","purpose":"The SwiftUI shell: week strip, page header and note editor for the selected day, driven by the model."},"Day":{"layer":"model","purpose":"A time-zone-independent calendar day (year, month, day) as pure data."},"DayCalendar":{"layer":"model","purpose":"Day arithmetic and week computation over one Calendar, which sets the first weekday."},"DispatchWorkItem":{"layer":"support","purpose":"Extension that lets a dispatch work item serve as cancellable ScheduledWork."},"Fonts":{"layer":"support","purpose":"The bundled typefaces (Manrope, IBM Plex Mono), their registration at launch and the scaled UI font helper."},"Fonts.Weight":{"layer":"support","purpose":"The font weights the app uses, by raw string name."},"MainQueueScheduler":{"layer":"support","purpose":"The real Scheduler, running work later on the main queue."},"Migrations":{"layer":"storage","purpose":"Loads the numbered SQL migration files from the bundle and registers them in order with GRDB."},"Migrations.File":{"layer":"storage","purpose":"One bundled migration file: its name and SQL text."},"MyApp":{"layer":"app","purpose":"The app entry point: one Window on macOS, a WindowGroup on iOS, owning the Notebook."},"NoteEditor":{"layer":"views","purpose":"SwiftUI wrapper around NSTextView or UITextView exposing a single text binding."},"NoteEditor.Coordinator":{"layer":"views","purpose":"Delegate of the native text view that carries edits back to the binding and owns its undo manager."},"NotePersistor":{"layer":"persistence","purpose":"The model's observer and owner of the load/save policy: keeps unsaved edits, saves on moves, pauses and exit, loads ranges."},"NoteRangeModel":{"layer":"model","purpose":"Passive observable state: today, selected day, range of days and their notes; announces changes to its observer."},"NoteRangeObserver":{"layer":"model","purpose":"Protocol through which the model reports edits, selection changes and range changes with the data in the call."},"NoteStore":{"layer":"persistence","purpose":"The protocol notes live behind: read notes by scope and range, save text for a day."},"NoteTextView":{"layer":"views","purpose":"The native text view subclass that takes focus on attach and draws the empty-page placeholder."},"NoteTypography":{"layer":"support","purpose":"The note text numbers (font, size, line height, letter spacing) and the attributes both text views apply."},"Notebook":{"layer":"app","purpose":"The composition root: builds the model and persistor over a given store, keeps them alive and exposes the model and the app lifecycle."},"NotebookDatabase":{"layer":"storage","purpose":"Opens the SQLite file and brings its schema up to date before the store uses it."},"PageHeader":{"layer":"views","purpose":"Shows the selected day as a large title."},"PlatformColor":{"layer":"support","purpose":"Extension of the platform color type that adds a helper making a dynamic color from light and dark hex values."},"RGB":{"layer":"support","purpose":"A plain red, green, blue value used to build the Theme colors."},"RetryingNoteStore":{"layer":"persistence","purpose":"Decorator of a NoteStore that retries failed calls and runs the give-up handler when the last attempt fails."},"SQLiteNoteStore":{"layer":"storage","purpose":"NoteStore implementation using plain SQL over GRDB; one note per scope and period."},"ScheduledWork":{"layer":"support","purpose":"A piece of delayed work that can be cancelled."},"Scheduler":{"layer":"support","purpose":"Protocol for running work later, so tests can swap in a clock they move by hand."},"Scope":{"layer":"persistence","purpose":"The kind of period a note belongs to (day, week, month, year)."},"Theme":{"layer":"support","purpose":"The light and dark color palette sampled from the issue #21 mockups."},"WeekStrip":{"layer":"views","purpose":"The strip of days with next and previous week buttons; selects days and pages the range on the model."}}</script>
+<script>
+"use strict";
+const model = JSON.parse(document.getElementById("model").textContent);
+const notes = JSON.parse(document.getElementById("notes").textContent);
+const LAYERS = ["app", "views", "model", "persistence", "storage", "support"];
+const KINDS = ["signature", "uses"];
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const all = [...model.types].sort((a, b) => cmp(a.name, b.name));
+// Protocols are not entities of their own: they show on the types that implement them.
+const protocols = new Map(all.filter(t => t.kind === "protocol").map(t => [t.name, t]));
+const types = all.filter(t => !protocols.has(t.name));
+const byName = new Map(types.map(t => [t.name, t]));
+// A protocol is in use when some type depends on it, not merely conforms to it.
+const inUse = new Set(model.edges.filter(e => e.kind !== "conforms" && e.from !== e.to && protocols.has(e.to)
+  && byName.has(e.from)).map(e => e.to));
+const implemented = t => t.conformsTo.filter(p => inUse.has(p)).sort(cmp);
+const implementers = p => types.filter(t => t.conformsTo.includes(p)).map(t => t.name);
+const layerOf = n => (notes[n] && LAYERS.includes(notes[n].layer) ? notes[n].layer : "support");
+const parentOf = n => {
+  const i = n.lastIndexOf(".");
+  return i > 0 && byName.has(n.slice(0, i)) ? n.slice(0, i) : null;
+};
+const shortName = n => (parentOf(n) ? n.slice(n.lastIndexOf(".") + 1) : n);
+// A dependency on a protocol is drawn to each type that implements it, marked with the protocol.
+function resolveEdges() {
+  const found = new Map();
+  const add = (from, to, kind, via) => {
+    if (from === to || !byName.has(from) || !byName.has(to)) return;
+    const key = [from, to, kind].join(" ");
+    if (!found.has(key)) found.set(key, { from, to, kind, direct: false, via: new Set() });
+    if (via) found.get(key).via.add(via);
+    else found.get(key).direct = true;
+  };
+  for (const e of model.edges) {
+    if (e.kind === "conforms") continue;
+    if (protocols.has(e.to)) implementers(e.to).forEach(to => add(e.from, to, e.kind, e.to));
+    else add(e.from, e.to, e.kind);
+  }
+  return [...found.values()].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind, b.kind));
+}
+const edges = resolveEdges();
+
+const $ = id => document.getElementById(id);
+const svg = $("graph"), panel = $("panel"), detail = $("detail"), search = $("search");
+const narrow = window.matchMedia("(max-width: 800px)");
+const onKinds = new Set(KINDS), onLayers = new Set(LAYERS);
+let hovered = null, selected = null, focusTitle = false, nodes = new Map(), lines = [];
+
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function ordered(layer) {
+  const inLayer = types.filter(t => layerOf(t.name) === layer);
+  const out = [];
+  const add = (t, depth) => {
+    out.push({ t, depth });
+    inLayer.filter(c => parentOf(c.name) === t.name).forEach(c => add(c, depth + 1));
+  };
+  inLayer.filter(t => {
+    const p = parentOf(t.name);
+    return !p || layerOf(p) !== layer;
+  }).forEach(t => add(t, 0));
+  return out;
+}
+
+function layout() {
+  const pos = new Map(), bands = [];
+  const shown = LAYERS.filter(l => onLayers.has(l));
+  const height_ = name => 40 + implemented(byName.get(name)).length * 14;
+  if (!narrow.matches) {
+    const COL = 204, W = 164;
+    let height = 0;
+    shown.forEach((layer, i) => {
+      const list = ordered(layer);
+      let y = 42;
+      list.forEach(item => {
+        const h = height_(item.t.name);
+        pos.set(item.t.name, { x: i * COL + 20 + item.depth * 14, y, w: W - item.depth * 14, h, col: i });
+        y += h + 14;
+      });
+      height = Math.max(height, y);
+    });
+    shown.forEach((layer, i) => bands.push({ layer, x: i * COL + 6, y: 4, w: COL - 12 }));
+    bands.forEach(b => (b.h = height));
+    return { pos, bands, width: Math.max(shown.length, 1) * COL + 28, height: height + 8 };
+  }
+  const width = 360, W = 150;
+  let y = 4;
+  shown.forEach(layer => {
+    const list = ordered(layer);
+    const groups = [];
+    list.forEach(item => (item.depth ? groups[groups.length - 1].push(item) : groups.push([item])));
+    let top = y + 30;
+    for (let i = 0; i < groups.length; i += 2) {
+      const pair = groups.slice(i, i + 2);
+      const ends = pair.map((group, col) => group.reduce((at, item) => {
+        const h = height_(item.t.name);
+        pos.set(item.t.name, { x: 18 + col * 174 + item.depth * 10, y: at, w: W - item.depth * 10, h, col });
+        return at + h + 20;
+      }, top));
+      top = Math.max(...ends);
+    }
+    const h = Math.max(90, top - y);
+    bands.push({ layer, x: 4, y, w: width - 8, h });
+    y += h + 10;
+  });
+  return { pos, bands, width, height: y };
+}
+
+function route(a, b, shift) {
+  const ay = a.y + a.h / 2 + shift, by = b.y + b.h / 2 + shift;
+  if (!narrow.matches) {
+    if (a.col === b.col) {
+      const x1 = a.x + a.w, x2 = b.x + b.w;
+      const bend = Math.max(x1, x2) + 18 + Math.min(Math.abs(by - ay) / 14, 18) + shift;
+      return `M${x1} ${ay}C${bend} ${ay} ${bend} ${by} ${x2} ${by}`;
+    }
+    const right = b.col > a.col;
+    const x1 = right ? a.x + a.w : a.x, x2 = right ? b.x : b.x + b.w;
+    const mid = (x1 + x2) / 2;
+    return `M${x1} ${ay}C${mid} ${ay} ${mid} ${by} ${x2} ${by}`;
+  }
+  if (a.y === b.y) {
+    const x1 = a.x + a.w / 2 + shift, x2 = b.x + b.w / 2 + shift, top = a.y;
+    return `M${x1} ${top}C${x1} ${top - 22} ${x2} ${top - 22} ${x2} ${top}`;
+  }
+  const down = b.y > a.y;
+  const x1 = a.x + a.w / 2 + shift * 2, x2 = b.x + b.w / 2 + shift * 2;
+  const y1 = down ? a.y + a.h : a.y, y2 = down ? b.y : b.y + b.h;
+  const mid = (y1 + y2) / 2;
+  return `M${x1} ${y1}C${x1} ${mid} ${x2} ${mid} ${x2} ${y2}`;
+}
+
+function draw() {
+  const { pos, bands, width, height } = layout();
+  svg.textContent = "";
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.style.width = "100%";
+  svg.style.maxWidth = width * 1.15 + "px";
+  svg.style.minWidth = narrow.matches ? "0" : width * 0.67 + "px";
+  const defs = el("defs", {}, svg);
+  for (const id of ["head", "head-light", "head-hot"]) {
+    const m = el("marker", { id, viewBox: "0 0 8 8", refX: 7.5, refY: 4, markerWidth: 8, markerHeight: 8,
+      markerUnits: "userSpaceOnUse", orient: "auto" }, defs);
+    el("path", { d: "M0 0L8 4L0 8Z", class: id }, m);
+  }
+  for (const b of bands) {
+    el("rect", { class: "band", x: b.x, y: b.y, width: b.w, height: b.h, rx: 8 }, svg);
+    el("text", { class: "band-label", x: b.x + 10, y: b.y + 19 }, svg, b.layer);
+  }
+  lines = [];
+  for (const kind of ["uses", "signature"]) {
+    if (!onKinds.has(kind)) continue;
+    const shift = { uses: 4, signature: -3 }[kind];
+    for (const e of edges) {
+      if (e.kind !== kind || !pos.has(e.from) || !pos.has(e.to)) continue;
+      const path = el("path", { class: "edge " + kind + (e.direct ? "" : " via"), d: route(pos.get(e.from), pos.get(e.to), shift) }, svg);
+      lines.push({ e, path });
+    }
+  }
+  nodes = new Map();
+  for (const t of types) {
+    const p = pos.get(t.name);
+    if (!p) continue;
+    const g = el("g", { class: "node", tabindex: 0, role: "button",
+      "aria-label": [t.name, t.kind, `${layerOf(t.name)} layer`,
+        ...implemented(t).map(p => "implements " + p)].join(", ") }, svg);
+    el("title", {}, g, t.name);
+    el("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: 6 }, g);
+    const label = el("text", { x: p.x + 8, y: p.y + 17 }, g, shortName(t.name));
+    el("text", { class: "kind", x: p.x + 8, y: p.y + 32 }, g, t.kind);
+    const rows = implemented(t).map((name, i) =>
+      el("text", { class: "impl", x: p.x + 8, y: p.y + 46 + i * 14 }, g, "implements " + name));
+    const room = p.w - 14;
+    for (const text of [label, ...rows]) {
+      if (text.getComputedTextLength() > room) {
+        text.setAttribute("textLength", room);
+        text.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      }
+    }
+    g.addEventListener("mouseenter", () => { hovered = t.name; paint(); });
+    g.addEventListener("mouseleave", () => { hovered = null; paint(); });
+    g.addEventListener("focus", () => { hovered = t.name; paint(); });
+    g.addEventListener("blur", () => { hovered = null; paint(); });
+    g.addEventListener("click", () => select(t.name));
+    g.addEventListener("keydown", ev => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        focusTitle = true;
+        select(t.name);
+      }
+    });
+    nodes.set(t.name, g);
+  }
+  paint();
+}
+
+function matches(name, query) {
+  return [name, ...implemented(byName.get(name))].some(n => n.toLowerCase().includes(query));
+}
+
+function paint() {
+  const query = search.value.trim().toLowerCase();
+  const focus = hovered || (query ? null : selected);
+  const active = focus && nodes.has(focus) ? focus : null;
+  const near = new Set();
+  for (const { e, path } of lines) {
+    const hot = active ? e.from === active || e.to === active
+      : query !== "" && (matches(e.from, query) || matches(e.to, query));
+    path.classList.toggle("hot", Boolean(active) && hot);
+    path.classList.toggle("cold", (Boolean(active) || query !== "") && !hot);
+    const head = active && hot ? "head-hot" : e.kind === "uses" ? "head-light" : "head";
+    path.setAttribute("marker-end", `url(#${head})`);
+    path.style.markerEnd = path.classList.contains("cold") ? "none" : "";
+    if (active && hot) { near.add(e.from); near.add(e.to); }
+  }
+  let found = 0;
+  for (const [name, g] of nodes) {
+    const hit = query !== "" && matches(name, query);
+    if (hit) found += 1;
+    g.classList.toggle("focus", name === active || (!active && hit));
+    g.classList.toggle("hot", Boolean(active) && name !== active && near.has(name));
+    g.classList.toggle("cold", active ? name !== active && !near.has(name) : query !== "" && !hit);
+    g.classList.toggle("selected", name === selected);
+  }
+  $("status").textContent = query ? `${found} match${found === 1 ? "" : "es"}` : "";
+}
+
+function html(tag, parent, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  parent.appendChild(e);
+  return e;
+}
+
+const hashFor = name => "#" + encodeURIComponent(name);
+
+function signature(m) {
+  const access = m.access && m.access !== "internal" ? m.access + " " : "";
+  return access + (m.isStatic ? "static " : "") + m.signature;
+}
+
+function memberList(parent, members) {
+  const ul = html("ul", parent);
+  members.forEach(m => html("code", html("li", ul), signature(m)));
+}
+
+function memberGroup(title, members) {
+  if (!members.length) return;
+  html("h3", detail, title);
+  const isPrivate = m => m.access === "private" || m.access === "fileprivate";
+  const open = members.filter(m => !isPrivate(m)), hidden = members.filter(isPrivate);
+  if (open.length) memberList(detail, open);
+  if (hidden.length) {
+    const d = html("details", detail);
+    html("summary", d, `${hidden.length} private`);
+    memberList(d, hidden);
+  }
+}
+
+function relations(title, name, from, to) {
+  html("h3", detail, title);
+  const found = new Map();
+  edges.filter(e => e[from] === name).forEach(e => {
+    if (!found.has(e[to])) found.set(e[to], []);
+    const via = e.via.size ? `${e.direct ? ", also" : ""} via ${[...e.via].sort(cmp).join(", ")}` : "";
+    found.get(e[to]).push(e.kind + via);
+  });
+  if (!found.size) { html("div", detail, "None in the model.", "meta"); return; }
+  const ul = html("ul", detail);
+  [...found.keys()].sort(cmp).forEach(other => {
+    const li = html("li", ul);
+    html("a", li, other).href = hashFor(other);
+    html("span", li, ` (${found.get(other).join(", ")})`, "meta");
+  });
+}
+
+function conformances(t) {
+  const used = implemented(t);
+  html("h3", detail, "Implements");
+  if (!used.length) html("div", detail, "No protocol the app depends on.", "meta");
+  used.forEach(name => {
+    const d = html("details", detail);
+    html("summary", d, name);
+    const note = notes[name];
+    if (note) html("p", d, note.purpose);
+    memberList(d, protocols.get(name).members);
+  });
+  const others = t.conformsTo.filter(p => !inUse.has(p));
+  if (others.length) {
+    html("h3", detail, "Also conforms to");
+    html("div", detail, others.join(", "));
+  }
+}
+
+function show() {
+  let name = "";
+  try { name = decodeURIComponent(location.hash.slice(1)); } catch (e) { name = ""; }
+  const t = byName.get(name);
+  const wasInPanel = panel.contains(document.activeElement);
+  selected = t ? t.name : null;
+  hovered = null;
+  panel.hidden = !t;
+  document.body.classList.toggle("open", Boolean(t));
+  detail.textContent = "";
+  if (t) {
+    const note = notes[t.name];
+    const title = html("h2", detail, t.name);
+    title.id = "title";
+    title.tabIndex = -1;
+    html("div", detail, `${t.access} ${t.kind}, ${layerOf(t.name)} layer`, "meta");
+    html("div", detail, `${t.file}:${t.line}`, "meta");
+    if (t.attributes.length) html("div", detail, t.attributes.map(a => "@" + a).join(" "), "meta");
+    html("p", detail, note ? note.purpose : "No purpose noted.");
+    html("h3", detail, "Doc comment");
+    html("div", detail, t.doc || "None.", t.doc ? "" : "meta");
+    conformances(t);
+    const of = (...kinds) => t.members.filter(m => kinds.includes(m.kind));
+    memberGroup("Properties", of("var", "let"));
+    memberGroup("Initializers", of("init"));
+    memberGroup("Functions", of("func"));
+    memberGroup("Cases", of("case"));
+    memberGroup("Other members", t.members.filter(m => !["var", "let", "init", "func", "case"].includes(m.kind)));
+    relations("Depends on", t.name, "from", "to");
+    relations("Used by", t.name, "to", "from");
+    panel.scrollTop = 0;
+    if (wasInPanel || focusTitle) title.focus();
+    focusTitle = false;
+  }
+  paint();
+  if (t && nodes.has(t.name)) nodes.get(t.name).scrollIntoView({ block: narrow.matches ? "start" : "nearest", inline: "nearest" });
+}
+
+function select(name) {
+  if (location.hash === hashFor(name)) show();
+  else location.hash = hashFor(name);
+}
+
+function close() {
+  const last = selected;
+  history.pushState(null, "", location.pathname + location.search);
+  show();
+  if (last && nodes.has(last)) nodes.get(last).focus();
+}
+
+function toggles(box, values, set) {
+  values.forEach(value => {
+    const label = html("label", box);
+    const input = html("input", label);
+    input.type = "checkbox";
+    input.checked = true;
+    label.appendChild(document.createTextNode(" " + value));
+    input.addEventListener("change", () => {
+      if (input.checked) set.add(value);
+      else set.delete(value);
+      draw();
+    });
+  });
+}
+
+toggles($("kinds"), KINDS, onKinds);
+toggles($("layers"), LAYERS, onLayers);
+search.addEventListener("input", paint);
+search.addEventListener("keydown", ev => {
+  const query = search.value.trim().toLowerCase();
+  const first = [...nodes.keys()].find(n => matches(n, query));
+  if (ev.key === "Enter" && query && first) {
+    select(first);
+    nodes.get(first).focus();
+  }
+});
+$("reset").addEventListener("click", () => {
+  search.value = "";
+  KINDS.forEach(k => onKinds.add(k));
+  LAYERS.forEach(l => onLayers.add(l));
+  document.querySelectorAll("input[type=checkbox]").forEach(i => (i.checked = true));
+  history.pushState(null, "", location.pathname + location.search);
+  draw();
+  show();
+  window.scrollTo(0, 0);
+  document.querySelector("main").scrollTo(0, 0);
+});
+$("close").addEventListener("click", close);
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Escape" && selected) close();
+});
+window.addEventListener("hashchange", show);
+window.addEventListener("popstate", show);
+narrow.addEventListener("change", draw);
+draw();
+show();
+</script>
+</body>
+</html>

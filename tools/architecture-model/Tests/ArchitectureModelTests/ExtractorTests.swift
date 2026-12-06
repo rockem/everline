@@ -1,0 +1,139 @@
+@testable import ArchitectureModel
+import XCTest
+
+final class ExtractorTests: XCTestCase {
+    private func extract(_ source: String) -> ArchitectureModel {
+        ArchitectureExtractor.extract([SourceFile(path: "A.swift", text: source)])
+    }
+
+    private func type(_ name: String, in model: ArchitectureModel) throws -> TypeInfo {
+        try XCTUnwrap(model.types.first { $0.name == name }, "no type \(name)")
+    }
+
+    func testListsTypesWithKindFileLineDocAndAttributes() throws {
+        let model = extract("""
+        import Foundation
+
+        /// Holds the notes.
+        /// Passive.
+        @Observable
+        final class Model {}
+
+        protocol Store {}
+        enum Mode {}
+        """)
+
+        let modelType = try type("Model", in: model)
+        XCTAssertEqual(modelType.kind, "class")
+        XCTAssertEqual(modelType.file, "A.swift")
+        XCTAssertEqual(modelType.line, 5)
+        XCTAssertEqual(modelType.doc, "Holds the notes. Passive.")
+        XCTAssertEqual(modelType.attributes, ["Observable"])
+        XCTAssertEqual(try type("Store", in: model).kind, "protocol")
+        XCTAssertEqual(try type("Mode", in: model).kind, "enum")
+        XCTAssertEqual(model.types.map(\.name), ["Mode", "Model", "Store"])
+    }
+
+    func testListsMembersWithSignatureAccessAndStatic() throws {
+        let model = extract("""
+        struct Day {
+            let year: Int
+            private var cache: [String: Int] = [:]
+            static let zero = Day(year: 0)
+            init(year: Int) { self.year = year }
+            func adding(days: Int, to other: Day) -> Day { other }
+            private func hidden() {}
+        }
+        enum Mode { case on, off(Int) }
+        """)
+
+        let members = try type("Day", in: model).members
+        XCTAssertEqual(members.map(\.signature), [
+            "let year: Int", "var cache: [String: Int]", "let zero", "init(year: Int)",
+            "func adding(days: Int, to other: Day) -> Day", "func hidden()"
+        ])
+        XCTAssertEqual(members.map(\.access), ["internal", "private", "internal", "internal", "internal", "private"])
+        XCTAssertEqual(members.map(\.isStatic), [false, false, true, false, false, false])
+        XCTAssertEqual(try type("Mode", in: model).members.map(\.signature), ["case on", "case off(Int)"])
+    }
+
+    func testConformancesIncludeExternalTypes() throws {
+        let model = extract("struct A: Equatable, Store {}\nprotocol Store {}")
+
+        XCTAssertEqual(try type("A", in: model).conformsTo, ["Equatable", "Store"])
+    }
+
+    func testExtensionsMergeIntoTheirType() throws {
+        let model = extract("""
+        struct A { func one() {} }
+        extension A: Sendable { func two() {} }
+        extension Unknown { func three() {} }
+        """)
+
+        let merged = try type("A", in: model)
+        XCTAssertEqual(merged.kind, "struct")
+        XCTAssertEqual(merged.members.map(\.name), ["one", "two"])
+        XCTAssertEqual(merged.conformsTo, ["Sendable"])
+        XCTAssertEqual(try type("Unknown", in: model).kind, "extension")
+    }
+
+    func testNestedTypesGetQualifiedNames() throws {
+        let model = extract("struct Outer { final class Inner { func work() {} } }")
+
+        XCTAssertEqual(model.types.map(\.name), ["Outer", "Outer.Inner"])
+        XCTAssertEqual(try type("Outer.Inner", in: model).members.map(\.name), ["work"])
+        XCTAssertEqual(try type("Outer", in: model).members, [])
+    }
+
+    func testEdgesSeparateConformanceSignatureAndUse() {
+        let model = extract("""
+        protocol Store {}
+        struct Day {}
+        struct Theme { static let color = 1 }
+        final class Persistor: Store {
+            let day: Day
+            func load() { _ = Theme.color }
+        }
+        """)
+
+        XCTAssertEqual(model.edges, [
+            Edge(from: "Persistor", to: "Day", kind: "signature"),
+            Edge(from: "Persistor", to: "Store", kind: "conforms"),
+            Edge(from: "Persistor", to: "Theme", kind: "uses")
+        ])
+    }
+
+    func testNoEdgesToExternalTypesOrToSelf() {
+        let model = extract("struct A { let x: String; func again() -> A { A() } }")
+
+        XCTAssertEqual(model.edges, [])
+    }
+
+    func testLocalDeclarationsInsideBodiesAreNotMembers() throws {
+        let model = extract("""
+        struct A {
+            func work() {
+                struct Local { let hidden = 1 }
+                func helper() {}
+                let value = 1
+            }
+        }
+        """)
+
+        XCTAssertEqual(model.types.map(\.name), ["A"])
+        XCTAssertEqual(try type("A", in: model).members.map(\.name), ["work"])
+    }
+
+    func testBothBranchesOfAConditionalAreReadAndMerged() throws {
+        let model = extract("""
+        #if os(macOS)
+        final class View { var shared = 1; func mac() {} }
+        #else
+        final class View { var shared = 1; func ios() {} }
+        #endif
+        """)
+
+        XCTAssertEqual(model.types.map(\.name), ["View"])
+        XCTAssertEqual(try type("View", in: model).members.map(\.name), ["shared", "mac", "ios"])
+    }
+}

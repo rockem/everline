@@ -1,0 +1,138 @@
+{
+  "AppLifecycle": {
+    "layer": "app",
+    "purpose": "Reports that the app is leaving (quit, window close, or iOS leaving the foreground) to one listener, without deciding what to do."
+  },
+  "AutosaveTimer": {
+    "layer": "support",
+    "purpose": "One-shot timer that fires after a pause in typing or at a deadline while typing continues, whichever comes first."
+  },
+  "AutosaveTiming": {
+    "layer": "support",
+    "purpose": "Holds the pause and the deadline durations the autosave timer uses."
+  },
+  "Color": {
+    "layer": "support",
+    "purpose": "Private extension of SwiftUI Color that adds an initializer from light and dark hex values."
+  },
+  "ContentView": {
+    "layer": "views",
+    "purpose": "The SwiftUI shell: week strip, page header and note editor for the selected day, driven by the model."
+  },
+  "Day": {
+    "layer": "model",
+    "purpose": "A time-zone-independent calendar day (year, month, day) as pure data."
+  },
+  "DayCalendar": {
+    "layer": "model",
+    "purpose": "Day arithmetic and week computation over one Calendar, which sets the first weekday."
+  },
+  "DispatchWorkItem": {
+    "layer": "support",
+    "purpose": "Extension that lets a dispatch work item serve as cancellable ScheduledWork."
+  },
+  "Fonts": {
+    "layer": "support",
+    "purpose": "The bundled typefaces (Manrope, IBM Plex Mono), their registration at launch and the scaled UI font helper."
+  },
+  "Fonts.Weight": {
+    "layer": "support",
+    "purpose": "The font weights the app uses, by raw string name."
+  },
+  "MainQueueScheduler": {
+    "layer": "support",
+    "purpose": "The real Scheduler, running work later on the main queue."
+  },
+  "Migrations": {
+    "layer": "storage",
+    "purpose": "Loads the numbered SQL migration files from the bundle and registers them in order with GRDB."
+  },
+  "Migrations.File": {
+    "layer": "storage",
+    "purpose": "One bundled migration file: its name and SQL text."
+  },
+  "MyApp": {
+    "layer": "app",
+    "purpose": "The app entry point: one Window on macOS, a WindowGroup on iOS, owning the Notebook."
+  },
+  "NoteEditor": {
+    "layer": "views",
+    "purpose": "SwiftUI wrapper around NSTextView or UITextView exposing a single text binding."
+  },
+  "NoteEditor.Coordinator": {
+    "layer": "views",
+    "purpose": "Delegate of the native text view that carries edits back to the binding and owns its undo manager."
+  },
+  "NotePersistor": {
+    "layer": "persistence",
+    "purpose": "The model's observer and owner of the load/save policy: keeps unsaved edits, saves on moves, pauses and exit, loads ranges."
+  },
+  "NoteRangeModel": {
+    "layer": "model",
+    "purpose": "Passive observable state: today, selected day, range of days and their notes; announces changes to its observer."
+  },
+  "NoteRangeObserver": {
+    "layer": "model",
+    "purpose": "Protocol through which the model reports edits, selection changes and range changes with the data in the call."
+  },
+  "NoteStore": {
+    "layer": "persistence",
+    "purpose": "The protocol notes live behind: read notes by scope and range, save text for a day."
+  },
+  "NoteTextView": {
+    "layer": "views",
+    "purpose": "The native text view subclass that takes focus on attach and draws the empty-page placeholder."
+  },
+  "NoteTypography": {
+    "layer": "support",
+    "purpose": "The note text numbers (font, size, line height, letter spacing) and the attributes both text views apply."
+  },
+  "Notebook": {
+    "layer": "app",
+    "purpose": "The composition root: builds the model and persistor over a given store, keeps them alive and exposes the model and the app lifecycle."
+  },
+  "NotebookDatabase": {
+    "layer": "storage",
+    "purpose": "Opens the SQLite file and brings its schema up to date before the store uses it."
+  },
+  "PageHeader": {
+    "layer": "views",
+    "purpose": "Shows the selected day as a large title."
+  },
+  "PlatformColor": {
+    "layer": "support",
+    "purpose": "Extension of the platform color type that adds a helper making a dynamic color from light and dark hex values."
+  },
+  "RGB": {
+    "layer": "support",
+    "purpose": "A plain red, green, blue value used to build the Theme colors."
+  },
+  "RetryingNoteStore": {
+    "layer": "persistence",
+    "purpose": "Decorator of a NoteStore that retries failed calls and runs the give-up handler when the last attempt fails."
+  },
+  "SQLiteNoteStore": {
+    "layer": "storage",
+    "purpose": "NoteStore implementation using plain SQL over GRDB; one note per scope and period."
+  },
+  "ScheduledWork": {
+    "layer": "support",
+    "purpose": "A piece of delayed work that can be cancelled."
+  },
+  "Scheduler": {
+    "layer": "support",
+    "purpose": "Protocol for running work later, so tests can swap in a clock they move by hand."
+  },
+  "Scope": {
+    "layer": "persistence",
+    "purpose": "The kind of period a note belongs to (day, week, month, year)."
+  },
+  "Theme": {
+    "layer": "support",
+    "purpose": "The light and dark color palette sampled from the issue #21 mockups."
+  },
+  "WeekStrip": {
+    "layer": "views",
+    "purpose": "The strip of days with next and previous week buttons; selects days and pages the range on the model."
+  }
+}

@@ -1,0 +1,2319 @@
+{
+  "edges" : [
+    {
+      "from" : "AutosaveTimer",
+      "kind" : "signature",
+      "to" : "AutosaveTiming"
+    },
+    {
+      "from" : "AutosaveTimer",
+      "kind" : "signature",
+      "to" : "ScheduledWork"
+    },
+    {
+      "from" : "AutosaveTimer",
+      "kind" : "signature",
+      "to" : "Scheduler"
+    },
+    {
+      "from" : "ContentView",
+      "kind" : "uses",
+      "to" : "NoteEditor"
+    },
+    {
+      "from" : "ContentView",
+      "kind" : "signature",
+      "to" : "NoteRangeModel"
+    },
+    {
+      "from" : "ContentView",
+      "kind" : "uses",
+      "to" : "PageHeader"
+    },
+    {
+      "from" : "ContentView",
+      "kind" : "uses",
+      "to" : "Theme"
+    },
+    {
+      "from" : "ContentView",
+      "kind" : "uses",
+      "to" : "WeekStrip"
+    },
+    {
+      "from" : "DayCalendar",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "DayCalendar",
+      "kind" : "uses",
+      "to" : "Day"
+    },
+    {
+      "from" : "DispatchWorkItem",
+      "kind" : "conforms",
+      "to" : "ScheduledWork"
+    },
+    {
+      "from" : "Fonts",
+      "kind" : "signature",
+      "to" : "Fonts.Weight"
+    },
+    {
+      "from" : "MainQueueScheduler",
+      "kind" : "uses",
+      "to" : "DispatchWorkItem"
+    },
+    {
+      "from" : "MainQueueScheduler",
+      "kind" : "signature",
+      "to" : "ScheduledWork"
+    },
+    {
+      "from" : "MainQueueScheduler",
+      "kind" : "conforms",
+      "to" : "Scheduler"
+    },
+    {
+      "from" : "Migrations",
+      "kind" : "signature",
+      "to" : "Migrations.File"
+    },
+    {
+      "from" : "Migrations",
+      "kind" : "uses",
+      "to" : "Migrations.File"
+    },
+    {
+      "from" : "Migrations",
+      "kind" : "uses",
+      "to" : "NotebookDatabase"
+    },
+    {
+      "from" : "MyApp",
+      "kind" : "uses",
+      "to" : "ContentView"
+    },
+    {
+      "from" : "MyApp",
+      "kind" : "uses",
+      "to" : "Fonts"
+    },
+    {
+      "from" : "MyApp",
+      "kind" : "signature",
+      "to" : "Notebook"
+    },
+    {
+      "from" : "MyApp",
+      "kind" : "uses",
+      "to" : "Notebook"
+    },
+    {
+      "from" : "NoteEditor",
+      "kind" : "signature",
+      "to" : "NoteEditor.Coordinator"
+    },
+    {
+      "from" : "NoteEditor",
+      "kind" : "uses",
+      "to" : "NoteEditor.Coordinator"
+    },
+    {
+      "from" : "NoteEditor",
+      "kind" : "uses",
+      "to" : "NoteTextView"
+    },
+    {
+      "from" : "NoteEditor",
+      "kind" : "uses",
+      "to" : "NoteTypography"
+    },
+    {
+      "from" : "NoteEditor",
+      "kind" : "uses",
+      "to" : "Theme"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "signature",
+      "to" : "AppLifecycle"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "uses",
+      "to" : "AppLifecycle"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "uses",
+      "to" : "AutosaveTimer"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "signature",
+      "to" : "AutosaveTiming"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "uses",
+      "to" : "MainQueueScheduler"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "signature",
+      "to" : "NoteRangeModel"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "conforms",
+      "to" : "NoteRangeObserver"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "signature",
+      "to" : "NoteStore"
+    },
+    {
+      "from" : "NotePersistor",
+      "kind" : "signature",
+      "to" : "Scheduler"
+    },
+    {
+      "from" : "NoteRangeModel",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "NoteRangeModel",
+      "kind" : "signature",
+      "to" : "DayCalendar"
+    },
+    {
+      "from" : "NoteRangeModel",
+      "kind" : "signature",
+      "to" : "NoteRangeObserver"
+    },
+    {
+      "from" : "NoteRangeObserver",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "NoteStore",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "NoteStore",
+      "kind" : "signature",
+      "to" : "Scope"
+    },
+    {
+      "from" : "NoteTextView",
+      "kind" : "uses",
+      "to" : "NoteTypography"
+    },
+    {
+      "from" : "NoteTextView",
+      "kind" : "uses",
+      "to" : "Theme"
+    },
+    {
+      "from" : "NoteTypography",
+      "kind" : "uses",
+      "to" : "Theme"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "AppLifecycle"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "AppLifecycle"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "AutosaveTiming"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "Day"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "DayCalendar"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "DayCalendar"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "MainQueueScheduler"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "NotePersistor"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "NotePersistor"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "NoteRangeModel"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "NoteRangeModel"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "NoteStore"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "NoteStore"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "NotebookDatabase"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "RetryingNoteStore"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "uses",
+      "to" : "SQLiteNoteStore"
+    },
+    {
+      "from" : "Notebook",
+      "kind" : "signature",
+      "to" : "Scheduler"
+    },
+    {
+      "from" : "NotebookDatabase",
+      "kind" : "uses",
+      "to" : "Migrations"
+    },
+    {
+      "from" : "PageHeader",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "PageHeader",
+      "kind" : "signature",
+      "to" : "DayCalendar"
+    },
+    {
+      "from" : "PageHeader",
+      "kind" : "uses",
+      "to" : "Fonts"
+    },
+    {
+      "from" : "PageHeader",
+      "kind" : "uses",
+      "to" : "Theme"
+    },
+    {
+      "from" : "PlatformColor",
+      "kind" : "uses",
+      "to" : "RGB"
+    },
+    {
+      "from" : "RetryingNoteStore",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "RetryingNoteStore",
+      "kind" : "conforms",
+      "to" : "NoteStore"
+    },
+    {
+      "from" : "RetryingNoteStore",
+      "kind" : "signature",
+      "to" : "NoteStore"
+    },
+    {
+      "from" : "RetryingNoteStore",
+      "kind" : "signature",
+      "to" : "Scope"
+    },
+    {
+      "from" : "SQLiteNoteStore",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "SQLiteNoteStore",
+      "kind" : "uses",
+      "to" : "Day"
+    },
+    {
+      "from" : "SQLiteNoteStore",
+      "kind" : "conforms",
+      "to" : "NoteStore"
+    },
+    {
+      "from" : "SQLiteNoteStore",
+      "kind" : "signature",
+      "to" : "NotebookDatabase"
+    },
+    {
+      "from" : "SQLiteNoteStore",
+      "kind" : "signature",
+      "to" : "Scope"
+    },
+    {
+      "from" : "SQLiteNoteStore",
+      "kind" : "uses",
+      "to" : "Scope"
+    },
+    {
+      "from" : "Scheduler",
+      "kind" : "signature",
+      "to" : "ScheduledWork"
+    },
+    {
+      "from" : "Theme",
+      "kind" : "uses",
+      "to" : "Color"
+    },
+    {
+      "from" : "Theme",
+      "kind" : "uses",
+      "to" : "PlatformColor"
+    },
+    {
+      "from" : "WeekStrip",
+      "kind" : "signature",
+      "to" : "Color"
+    },
+    {
+      "from" : "WeekStrip",
+      "kind" : "uses",
+      "to" : "Color"
+    },
+    {
+      "from" : "WeekStrip",
+      "kind" : "signature",
+      "to" : "Day"
+    },
+    {
+      "from" : "WeekStrip",
+      "kind" : "uses",
+      "to" : "Fonts"
+    },
+    {
+      "from" : "WeekStrip",
+      "kind" : "signature",
+      "to" : "NoteRangeModel"
+    },
+    {
+      "from" : "WeekStrip",
+      "kind" : "uses",
+      "to" : "Theme"
+    }
+  ],
+  "types" : [
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "Tells its listener that the app is leaving: about to quit, a window closing, or (on iOS) going to the background, which the app reports with `leaving()`. It says nothing about what to do then.",
+      "file" : "everline\/AppLifecycle.swift",
+      "kind" : "class",
+      "line" : 8,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "onLeaving",
+          "signature" : "var onLeaving: () -> Void"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "center",
+          "signature" : "let center: NotificationCenter"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "observers",
+          "signature" : "var observers: [NSObjectProtocol]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(center: NotificationCenter = .default)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "leaving",
+          "signature" : "func leaving()"
+        }
+      ],
+      "name" : "AppLifecycle"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "Fires once after a pause in editing, or at the deadline when editing never pauses, whichever comes first.",
+      "file" : "everline\/AutosaveTimer.swift",
+      "kind" : "class",
+      "line" : 12,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "timing",
+          "signature" : "let timing: AutosaveTiming"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "scheduler",
+          "signature" : "let scheduler: Scheduler"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "onFire",
+          "signature" : "let onFire: () -> Void"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "idle",
+          "signature" : "var idle: ScheduledWork?"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "deadline",
+          "signature" : "var deadline: ScheduledWork?"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(timing: AutosaveTiming, scheduler: Scheduler, onFire: @escaping () -> Void)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "edited",
+          "signature" : "func edited()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "fire",
+          "signature" : "func fire()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "stop",
+          "signature" : "func stop()"
+        }
+      ],
+      "name" : "AutosaveTimer"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "How long typing may pause before a save, and the most a save may be put off while typing goes on.",
+      "file" : "everline\/AutosaveTimer.swift",
+      "kind" : "struct",
+      "line" : 4,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "idle",
+          "signature" : "let idle: TimeInterval"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "deadline",
+          "signature" : "let deadline: TimeInterval"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "standard",
+          "signature" : "let standard"
+        }
+      ],
+      "name" : "AutosaveTiming"
+    },
+    {
+      "access" : "private",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "",
+      "file" : "everline\/Theme.swift",
+      "kind" : "extension",
+      "line" : 61,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(light: UInt32, dark: UInt32)"
+        }
+      ],
+      "name" : "Color"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "View"
+      ],
+      "doc" : "",
+      "file" : "everline\/ContentView.swift",
+      "kind" : "struct",
+      "line" : 3,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "model",
+          "signature" : "var model: NoteRangeModel"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(model: NoteRangeModel)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "body",
+          "signature" : "var body: some View"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "columnMargin",
+          "signature" : "let columnMargin: CGFloat"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "windowButtonsBand",
+          "signature" : "let windowButtonsBand: CGFloat"
+        }
+      ],
+      "name" : "ContentView"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "Hashable",
+        "Comparable",
+        "Identifiable"
+      ],
+      "doc" : "A calendar day, independent of time zone and time of day. Pure data: use `DayCalendar` for date arithmetic.",
+      "file" : "everline\/Day.swift",
+      "kind" : "struct",
+      "line" : 4,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "year",
+          "signature" : "let year: Int"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "month",
+          "signature" : "let month: Int"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "day",
+          "signature" : "let day: Int"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(_ year: Int, _ month: Int, _ day: Int)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init?(iso: String)"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "daysIn",
+          "signature" : "func daysIn(month: Int, year: Int) -> Int"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "isLeap",
+          "signature" : "func isLeap(_ year: Int) -> Bool"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "id",
+          "signature" : "var id: String"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "<",
+          "signature" : "func <(lhs: Day, rhs: Day) -> Bool"
+        }
+      ],
+      "name" : "Day"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "Date arithmetic for `Day`s through one `Calendar`, which also decides the first day of the week.",
+      "file" : "everline\/DayCalendar.swift",
+      "kind" : "struct",
+      "line" : 4,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "calendar",
+          "signature" : "let calendar: Calendar"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(_ calendar: Calendar)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "week",
+          "signature" : "func week(of day: Day) -> [Day]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "date",
+          "signature" : "func date(of day: Day) -> Date"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "formatStyle",
+          "signature" : "func formatStyle() -> Date.FormatStyle"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "adding",
+          "signature" : "func adding(days: Int, to day: Day) -> Day"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "day",
+          "signature" : "func day(of date: Date) -> Day"
+        }
+      ],
+      "name" : "DayCalendar"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "ScheduledWork"
+      ],
+      "doc" : "",
+      "file" : "everline\/Scheduler.swift",
+      "kind" : "extension",
+      "line" : 12,
+      "members" : [
+
+      ],
+      "name" : "DispatchWorkItem"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "The bundled typefaces: Manrope for the interface and IBM Plex Mono for notes. They are registered in code, the same way on macOS and iOS, so no Info.plist keys are needed. A missing font falls back to the system font.",
+      "file" : "everline\/Fonts.swift",
+      "kind" : "enum",
+      "line" : 6,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "registered",
+          "signature" : "let registered: Void"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "register",
+          "signature" : "func register()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "ui",
+          "signature" : "func ui(_ size: CGFloat, _ weight: Weight) -> Font"
+        }
+      ],
+      "name" : "Fonts"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "String"
+      ],
+      "doc" : "",
+      "file" : "everline\/Fonts.swift",
+      "kind" : "enum",
+      "line" : 7,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "regular",
+          "signature" : "case regular"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "medium",
+          "signature" : "case medium"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "semibold",
+          "signature" : "case semibold"
+        }
+      ],
+      "name" : "Fonts.Weight"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "Scheduler"
+      ],
+      "doc" : "",
+      "file" : "everline\/Scheduler.swift",
+      "kind" : "struct",
+      "line" : 14,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "after",
+          "signature" : "func after(_ seconds: TimeInterval, run work: @escaping () -> Void) -> ScheduledWork"
+        }
+      ],
+      "name" : "MainQueueScheduler"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "The schema history: one SQL file per step in `Migrations\/`, named `NNNN-description.sql`. Each step runs once, in order, on every database that has not seen it yet. A step that has shipped is never edited; a change to the schema is a new file with the next number.",
+      "file" : "everline\/SQLite\/Migrations.swift",
+      "kind" : "enum",
+      "line" : 7,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "migrate",
+          "signature" : "func migrate(_ queue: DatabaseQueue) throws"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "createMigrator",
+          "signature" : "func createMigrator() throws -> DatabaseMigrator"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "files",
+          "signature" : "func files() throws -> [File]"
+        }
+      ],
+      "name" : "Migrations"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "",
+      "file" : "everline\/SQLite\/Migrations.swift",
+      "kind" : "struct",
+      "line" : 8,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "name",
+          "signature" : "let name: String"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "sql",
+          "signature" : "let sql: String"
+        }
+      ],
+      "name" : "Migrations.File"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+        "main"
+      ],
+      "conformsTo" : [
+        "App"
+      ],
+      "doc" : "",
+      "file" : "everline\/MyApp.swift",
+      "kind" : "struct",
+      "line" : 3,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "notebook",
+          "signature" : "let notebook: Notebook"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "scenePhase",
+          "signature" : "var scenePhase"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "body",
+          "signature" : "var body: some Scene"
+        }
+      ],
+      "name" : "MyApp"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "NSViewRepresentable",
+        "UIViewRepresentable"
+      ],
+      "doc" : "",
+      "file" : "everline\/NoteEditor.swift",
+      "kind" : "struct",
+      "line" : 67,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "text",
+          "signature" : "var text: String"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "makeCoordinator",
+          "signature" : "func makeCoordinator() -> Coordinator"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "makeNSView",
+          "signature" : "func makeNSView(context: Context) -> NSScrollView"
+        },
+        {
+          "access" : "fileprivate",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "setupEditorView",
+          "signature" : "func setupEditorView(_ textView: NSTextView, _ context: NoteEditor.Context)"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "applyTypography",
+          "signature" : "func applyTypography(to textView: NSTextView)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "updateNSView",
+          "signature" : "func updateNSView(_ nsView: NSScrollView, context: Context)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "makeUIView",
+          "signature" : "func makeUIView(context: Context) -> UITextView"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "updateUIView",
+          "signature" : "func updateUIView(_ uiView: UITextView, context: Context)"
+        }
+      ],
+      "name" : "NoteEditor"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "NSObject",
+        "NSTextStorageDelegate",
+        "NSTextViewDelegate",
+        "UITextViewDelegate"
+      ],
+      "doc" : "",
+      "file" : "everline\/NoteEditor.swift",
+      "kind" : "class",
+      "line" : 119,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "text",
+          "signature" : "var text: Binding<String>"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "editorUndoManager",
+          "signature" : "let editorUndoManager"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(text: Binding<String>)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "undoManager",
+          "signature" : "func undoManager(for _: NSTextView) -> UndoManager?"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "textStorage",
+          "signature" : "func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions,\n                             range _: NSRange, changeInLength _: Int)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "textViewDidChange",
+          "signature" : "func textViewDidChange(_ textView: UITextView)"
+        }
+      ],
+      "name" : "NoteEditor.Coordinator"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "NoteRangeObserver"
+      ],
+      "doc" : "Decides when notes are loaded and saved. It listens to the model, keeps the edits not yet saved, writes them when the selection or the range moves, after a pause in typing (or at a deadline while typing goes on), or when the app is leaving, and loads the notes of a range when the model enters it (attaching to the model included). How a failing store is handled is the store's business (see `RetryingNoteStore`), but an edit whose save failed is never dropped: it stays unsaved, is tried again after the next pause, and shows through every load until it is saved.",
+      "file" : "everline\/NotePersistor.swift",
+      "kind" : "class",
+      "line" : 8,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "store",
+          "signature" : "let store: NoteStore"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "model",
+          "signature" : "var model: NoteRangeModel?"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "unsaved",
+          "signature" : "var unsaved: [Day: String]"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "scheduler",
+          "signature" : "let scheduler: Scheduler"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "timing",
+          "signature" : "let timing: AutosaveTiming"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "autosave",
+          "signature" : "var autosave"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(\n        store: NoteStore,\n        model: NoteRangeModel,\n        scheduler: Scheduler = MainQueueScheduler(),\n        lifecycle: AppLifecycle = AppLifecycle(),\n        timing: AutosaveTiming = .standard\n    )"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "load",
+          "signature" : "func load(_ first: Day, _ last: Day)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "textEdited",
+          "signature" : "func textEdited(day: Day, text: String)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "selectionChanged",
+          "signature" : "func selectionChanged(to _: Day)"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "flush",
+          "signature" : "func flush()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "rangeChanged",
+          "signature" : "func rangeChanged(from first: Day, to last: Day)"
+        }
+      ],
+      "name" : "NotePersistor"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+        "Observable"
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "Holds today, the selected day, a range of days (today a week) that can move independently of the selection, and the notes of that range plus the selected day. Passive: it announces changes to its observer and never loads, saves or schedules anything itself.",
+      "file" : "everline\/NoteRangeModel.swift",
+      "kind" : "class",
+      "line" : 15,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "today",
+          "signature" : "let today: Day"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "selected",
+          "signature" : "var selected: Day"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "range",
+          "signature" : "var range: ClosedRange<Day>"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "calendar",
+          "signature" : "let calendar: DayCalendar"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "notes",
+          "signature" : "var notes: [Day: String]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "observer",
+          "signature" : "var observer: NoteRangeObserver?"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(today: Day, calendar: DayCalendar)"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "week",
+          "signature" : "func week(of day: Day, in calendar: DayCalendar) -> ClosedRange<Day>"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "weekDays",
+          "signature" : "var weekDays: [Day]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "text",
+          "signature" : "var text: String"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "hasNote",
+          "signature" : "func hasNote(on day: Day) -> Bool"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "loadNotes",
+          "signature" : "func loadNotes(_ loaded: [Day: String])"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "select",
+          "signature" : "func select(_ day: Day)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "nextRange",
+          "signature" : "func nextRange()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "shiftRange",
+          "signature" : "func shiftRange(by days: Int)"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "move",
+          "signature" : "func move(to newRange: ClosedRange<Day>)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "previousRange",
+          "signature" : "func previousRange()"
+        }
+      ],
+      "name" : "NoteRangeModel"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "AnyObject"
+      ],
+      "doc" : "Hears about changes as they happen, with the data in the call, so it never has to read the model mid-change.",
+      "file" : "everline\/NoteRangeModel.swift",
+      "kind" : "protocol",
+      "line" : 5,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "textEdited",
+          "signature" : "func textEdited(day: Day, text: String)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "selectionChanged",
+          "signature" : "func selectionChanged(to day: Day)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "rangeChanged",
+          "signature" : "func rangeChanged(from first: Day, to last: Day)"
+        }
+      ],
+      "name" : "NoteRangeObserver"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "Where notes live. The app only needs day notes for now.",
+      "file" : "everline\/NoteStore.swift",
+      "kind" : "protocol",
+      "line" : 9,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "notes",
+          "signature" : "func notes(scope: Scope, from first: Day, to last: Day) throws -> [Day: String]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "save",
+          "signature" : "func save(_ text: String, for day: Day) throws"
+        }
+      ],
+      "name" : "NoteStore"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "NSTextView",
+        "UITextView"
+      ],
+      "doc" : "The note's text view: takes keyboard focus as soon as it is attached to a window (whenever SwiftUI does that) and draws the placeholder while the page is empty, so it lines up with the real text.",
+      "file" : "everline\/NoteEditor.swift",
+      "kind" : "class",
+      "line" : 8,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "isShowingPlaceholder",
+          "signature" : "var isShowingPlaceholder: Bool"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "viewDidMoveToWindow",
+          "signature" : "func viewDidMoveToWindow()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "draw",
+          "signature" : "func draw(_ dirtyRect: NSRect)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "didChangeText",
+          "signature" : "func didChangeText()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "selectionBand",
+          "signature" : "func selectionBand(of ranges: [NSValue]) -> NSRect"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "setSelectedRanges",
+          "signature" : "func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "drawInsertionPoint",
+          "signature" : "func drawInsertionPoint(in rect: NSRect, color: NSColor, turnedOn flag: Bool)"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "placeholderLabel",
+          "signature" : "let placeholderLabel"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(frame: CGRect, textContainer: NSTextContainer?)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init?(coder _: NSCoder)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "caretRect",
+          "signature" : "func caretRect(for position: UITextPosition) -> CGRect"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "text",
+          "signature" : "var text: String!"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "didMoveToWindow",
+          "signature" : "func didMoveToWindow()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "layoutSubviews",
+          "signature" : "func layoutSubviews()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "contentChanged",
+          "signature" : "func contentChanged()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "applyTypography",
+          "signature" : "func applyTypography()"
+        }
+      ],
+      "name" : "NoteTextView"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "How note text looks: IBM Plex Mono Regular, 16 pt, line height 1.8, letter spacing -0.01 em. Bold lines will be weight 600 once markdown styling arrives.",
+      "file" : "everline\/NoteTypography.swift",
+      "kind" : "enum",
+      "line" : 5,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "fontName",
+          "signature" : "let fontName"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "size",
+          "signature" : "let size: CGFloat"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "lineHeightMultiple",
+          "signature" : "let lineHeightMultiple: CGFloat"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "letterSpacingEm",
+          "signature" : "let letterSpacingEm: CGFloat"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "placeholder",
+          "signature" : "let placeholder"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "halfLeading",
+          "signature" : "func halfLeading(fontHeight: CGFloat, fontSize: CGFloat) -> CGFloat"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "var",
+          "name" : "font",
+          "signature" : "var font: NSFont"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "attributes",
+          "signature" : "func attributes(color: NSColor = Theme.noteText) -> [NSAttributedString.Key: Any]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "caretRect",
+          "signature" : "func caretRect(in line: NSRect) -> NSRect"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "var",
+          "name" : "font",
+          "signature" : "var font: UIFont"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "attributes",
+          "signature" : "func attributes(color: UIColor = Theme.noteText) -> [NSAttributedString.Key: Any]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "caretRect",
+          "signature" : "func caretRect(in line: CGRect) -> CGRect"
+        }
+      ],
+      "name" : "NoteTypography"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "The composition root: a model, the persistor that keeps it in step with a store, and the lifetime of both (the model only holds its observer weakly).",
+      "file" : "everline\/Notebook.swift",
+      "kind" : "class",
+      "line" : 5,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "model",
+          "signature" : "let model: NoteRangeModel"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "lifecycle",
+          "signature" : "let lifecycle: AppLifecycle"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "persistor",
+          "signature" : "let persistor: NotePersistor"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(\n        store: NoteStore,\n        today: Day,\n        calendar: DayCalendar,\n        scheduler: Scheduler = MainQueueScheduler(),\n        lifecycle: AppLifecycle = AppLifecycle(),\n        timing: AutosaveTiming = .standard\n    )"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "makeDefault",
+          "signature" : "func makeDefault() -> Notebook"
+        }
+      ],
+      "name" : "Notebook"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "The notebook's SQLite file: opens it and brings its schema up to date before anyone uses it.",
+      "file" : "everline\/SQLite\/NotebookDatabase.swift",
+      "kind" : "class",
+      "line" : 5,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "queue",
+          "signature" : "let queue: DatabaseQueue"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(path: URL) throws"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "defaultLocation",
+          "signature" : "func defaultLocation(environment: [String: String] = ProcessInfo.processInfo.environment) throws -> URL"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "folder",
+          "signature" : "func folder(named name: String) -> URL"
+        }
+      ],
+      "name" : "NotebookDatabase"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "View"
+      ],
+      "doc" : "The selected day as a large title.",
+      "file" : "everline\/PageHeader.swift",
+      "kind" : "struct",
+      "line" : 4,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "day",
+          "signature" : "let day: Day"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "calendar",
+          "signature" : "let calendar: DayCalendar"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "titleSize",
+          "signature" : "var titleSize: CGFloat"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "body",
+          "signature" : "var body: some View"
+        }
+      ],
+      "name" : "PageHeader"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "",
+      "file" : "everline\/Theme.swift",
+      "kind" : "extension",
+      "line" : 43,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "dynamic",
+          "signature" : "func dynamic(light: UInt32, dark: UInt32) -> PlatformColor"
+        }
+      ],
+      "name" : "PlatformColor"
+    },
+    {
+      "access" : "private",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "",
+      "file" : "everline\/Theme.swift",
+      "kind" : "struct",
+      "line" : 31,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "red",
+          "signature" : "let red: Double"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "green",
+          "signature" : "let green: Double"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "blue",
+          "signature" : "let blue: Double"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(_ hex: UInt32)"
+        }
+      ],
+      "name" : "RGB"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "NoteStore"
+      ],
+      "doc" : "Wraps a store with the failure policy: a failed call is retried a few times, and when the last attempt fails the give-up handler runs (the app's crashes on purpose) before the error is rethrown. Callers never see transient errors.",
+      "file" : "everline\/RetryingNoteStore.swift",
+      "kind" : "class",
+      "line" : 6,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "store",
+          "signature" : "let store: NoteStore"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "attempts",
+          "signature" : "let attempts: Int"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "pause",
+          "signature" : "let pause: TimeInterval"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "onGiveUp",
+          "signature" : "let onGiveUp: (Error) -> Void"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(\n        _ store: NoteStore,\n        attempts: Int = 3,\n        pause: TimeInterval = 0.2,\n        onGiveUp: @escaping (Error) -> Void = { fatalError(\"Cannot read or write the notebook: \\($0)\") }\n    )"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "notes",
+          "signature" : "func notes(scope: Scope, from first: Day, to last: Day) throws -> [Day: String]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "save",
+          "signature" : "func save(_ text: String, for day: Day) throws"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "retrying",
+          "signature" : "func retrying<T>(_ call: () throws -> T) throws -> T"
+        }
+      ],
+      "name" : "RetryingNoteStore"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "NoteStore"
+      ],
+      "doc" : "Notes in the notebook database. GRDB is used as a thin toolkit: the queries are plain SQL.",
+      "file" : "everline\/SQLite\/SQLiteNoteStore.swift",
+      "kind" : "class",
+      "line" : 5,
+      "members" : [
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "queue",
+          "signature" : "let queue: DatabaseQueue"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "init",
+          "name" : "init",
+          "signature" : "init(database: NotebookDatabase)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "notes",
+          "signature" : "func notes(scope: Scope, from first: Day, to last: Day) throws -> [Day: String]"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "save",
+          "signature" : "func save(_ text: String, for day: Day) throws"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "delete",
+          "signature" : "func delete(_ day: Day, in database: Database) throws"
+        },
+        {
+          "access" : "private",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "upsert",
+          "signature" : "func upsert(_ text: String, for day: Day, in database: Database) throws"
+        }
+      ],
+      "name" : "SQLiteNoteStore"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "",
+      "file" : "everline\/Scheduler.swift",
+      "kind" : "protocol",
+      "line" : 8,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "cancel",
+          "signature" : "func cancel()"
+        }
+      ],
+      "name" : "ScheduledWork"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "Runs work later. Tests swap in a clock they move by hand.",
+      "file" : "everline\/Scheduler.swift",
+      "kind" : "protocol",
+      "line" : 4,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "after",
+          "signature" : "func after(_ seconds: TimeInterval, run work: @escaping () -> Void) -> ScheduledWork"
+        }
+      ],
+      "name" : "Scheduler"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "String"
+      ],
+      "doc" : "The kind of period a note belongs to. Notes with no scope (arbitrary ranges, undated) have none of these.",
+      "file" : "everline\/NoteStore.swift",
+      "kind" : "enum",
+      "line" : 4,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "day",
+          "signature" : "case day"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "week",
+          "signature" : "case week"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "month",
+          "signature" : "case month"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "case",
+          "name" : "year",
+          "signature" : "case year"
+        }
+      ],
+      "name" : "Scope"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+
+      ],
+      "doc" : "The palette sampled from the issue #21 mockups (light and dark). Text colors that carry meaning are at least 4.5:1 against the background; the placeholder is deliberately fainter (about 3:1).",
+      "file" : "everline\/Theme.swift",
+      "kind" : "enum",
+      "line" : 11,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "background",
+          "signature" : "let background"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "divider",
+          "signature" : "let divider"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "selectedPill",
+          "signature" : "let selectedPill"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "selectedOutline",
+          "signature" : "let selectedOutline"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "selectedText",
+          "signature" : "let selectedText"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "primaryText",
+          "signature" : "let primaryText"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "secondaryText",
+          "signature" : "let secondaryText"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "noteDot",
+          "signature" : "let noteDot"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "noteText",
+          "signature" : "let noteText"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "let",
+          "name" : "placeholder",
+          "signature" : "let placeholder"
+        }
+      ],
+      "name" : "Theme"
+    },
+    {
+      "access" : "internal",
+      "attributes" : [
+
+      ],
+      "conformsTo" : [
+        "View"
+      ],
+      "doc" : "",
+      "file" : "everline\/WeekStrip.swift",
+      "kind" : "struct",
+      "line" : 3,
+      "members" : [
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "model",
+          "signature" : "let model: NoteRangeModel"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "rowHeight",
+          "signature" : "var rowHeight: CGFloat"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "labelSize",
+          "signature" : "var labelSize: CGFloat"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "numberSize",
+          "signature" : "var numberSize: CGFloat"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "body",
+          "signature" : "var body: some View"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "arrow",
+          "signature" : "func arrow(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "dayButton",
+          "signature" : "func dayButton(_ day: Day) -> some View"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "textColor",
+          "signature" : "func textColor(isSelected: Bool, isToday: Bool) -> Color"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "noteDot",
+          "signature" : "func noteDot(_ hasNote: Bool) -> some View"
+        }
+      ],
+      "name" : "WeekStrip"
+    }
+  ]
+}
