@@ -21,7 +21,7 @@ import SwiftUI
             WindowGroup {
                 ContentView(model: notebook.model)
                     .onChange(of: scenePhase) { _, phase in
-                        if phase != .active { notebook.lifecycle.leaving() }
+                        if phase == .active { notebook.returning() } else { notebook.leaving() }
                     }
             }
         #endif

@@ -4,19 +4,23 @@ import Foundation
 /// model only holds its observer weakly).
 final class Notebook {
     let model: NoteRangeModel
-    /// Reports the app leaving to the persistor. The app tells it when a scene goes to the background (iOS).
-    let lifecycle: AppLifecycle
+    private let lifecycle: AppLifecycle
     private let persistor: NotePersistor
+    private let clock: () -> Day
+    /// The day Everline was left on, while it is away. Leaving sets it only when empty, so a later sleep cannot
+    /// overwrite it; returning compares it with the clock and clears it.
+    private var leftOn: Day?
 
     init(
         store: NoteStore,
-        today: Day,
+        clock: @escaping () -> Day,
         calendar: DayCalendar,
         scheduler: Scheduler = MainQueueScheduler(),
         lifecycle: AppLifecycle = AppLifecycle(),
         timing: AutosaveTiming = .standard
     ) {
-        model = NoteRangeModel(today: today, calendar: calendar)
+        self.clock = clock
+        model = NoteRangeModel(today: clock(), calendar: calendar)
         self.lifecycle = lifecycle
         persistor = NotePersistor(
             store: store,
@@ -26,6 +30,35 @@ final class Notebook {
             timing: timing
         )
         model.observer = persistor
+        lifecycle.whenLeaving { [weak self] in self?.left() }
+        lifecycle.whenReturning { [weak self] in self?.returned() }
+        lifecycle.whenDateChanged { [weak self] in self?.advanceToday() }
+    }
+
+    /// The app tells the notebook when a scene leaves `active` (iOS; macOS reports this itself).
+    func leaving() {
+        lifecycle.leaving()
+    }
+
+    /// The app tells the notebook when a scene becomes `active` (iOS; macOS reports this itself).
+    func returning() {
+        lifecycle.returning()
+    }
+
+    private func left() {
+        leftOn = leftOn ?? clock()
+    }
+
+    private func returned() {
+        advanceToday()
+        if let leftOn, leftOn != clock() {
+            model.selectToday()
+        }
+        leftOn = nil
+    }
+
+    private func advanceToday() {
+        model.advanceToday(to: clock())
     }
 }
 
@@ -42,8 +75,12 @@ extension Notebook {
             fatalError("Cannot open the notebook: \(error)")
         }
         let calendar = DayCalendar(.current)
-        let override = ProcessInfo.processInfo.environment["EVERLINE_TODAY"]
-        let today = override.flatMap { Day(iso: $0) } ?? calendar.day(of: Date())
-        return Notebook(store: store, today: today, calendar: calendar)
+        let fixed = todayFromEnv()
+        return Notebook(store: store, clock: { fixed ?? calendar.day(of: Date()) }, calendar: calendar)
+    }
+
+    static func todayFromEnv() -> Day? {
+        let todayEnv = ProcessInfo.processInfo.environment["EVERLINE_TODAY"]
+        return todayEnv.flatMap { Day(iso: $0) }
     }
 }

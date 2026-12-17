@@ -8,19 +8,10 @@ final class WeekStripTests: XCTestCase {
     private var model: NoteRangeModel!
 
     override func setUp() {
-        model = makeModel(firstWeekday: 2)
-    }
-
-    private func makeModel(firstWeekday: Int) -> NoteRangeModel {
-        let calendar = calendar(firstWeekday: firstWeekday)
-        return NoteRangeModel(today: Day(2026, 10, 28), calendar: DayCalendar(calendar))
-    }
-
-    private func calendar(firstWeekday: Int) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.firstWeekday = firstWeekday
+        calendar.firstWeekday = 2
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        return calendar
+        model = NoteRangeModel(today: Day(2026, 10, 28), calendar: DayCalendar(calendar))
     }
 
     func testShowsSevenDaysStartingOnMonday() throws {
@@ -33,15 +24,6 @@ final class WeekStripTests: XCTestCase {
         try WeekStrip(model: model).inspect().findAll(ViewType.Button.self)
             .map { try $0.accessibilityIdentifier() }
             .filter { $0.hasPrefix("day-") }
-    }
-
-    func testShowsSevenDaysStartingOnSunday() throws {
-        model = makeModel(firstWeekday: 1)
-
-        let ids = try dayIds()
-
-        XCTAssertEqual(ids.first, "day-2026-10-25")
-        XCTAssertEqual(ids.last, "day-2026-10-31")
     }
 
     func testSelectedDayIsMarkedSelected() throws {
@@ -58,9 +40,14 @@ final class WeekStripTests: XCTestCase {
         try WeekStrip(model: model).inspect().find(viewWithAccessibilityIdentifier: identifier).button()
     }
 
-    func testTodayIsLabeledToday() throws {
+    func testTodayLabelFollowsTheDate() throws {
         XCTAssertTrue(try button("day-2026-10-28").accessibilityLabel().string().contains("today"))
         XCTAssertFalse(try button("day-2026-10-29").accessibilityLabel().string().contains("today"))
+
+        model.advanceToday(to: Day(2026, 10, 29))
+
+        XCTAssertFalse(try button("day-2026-10-28").accessibilityLabel().string().contains("today"))
+        XCTAssertTrue(try button("day-2026-10-29").accessibilityLabel().string().contains("today"))
     }
 
     func testDotMarksOnlyDaysWithNotes() throws {

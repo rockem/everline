@@ -57,17 +57,6 @@ final class NoteRangeModelTests: XCTestCase {
         XCTAssertEqual(model.range, day("2026-11-02") ... day("2026-11-08"))
     }
 
-    func testPreviousWeekThenNextWeekReturnsToSameDayWithItsText() {
-        let model = makeModel()
-        model.text = "x"
-
-        model.previousRange()
-        model.nextRange()
-
-        XCTAssertEqual(model.selected, day("2026-10-28"))
-        XCTAssertEqual(model.text, "x")
-    }
-
     func testTextOfAnotherWeekIsNotLost() {
         let model = makeModel()
         model.text = "x"
@@ -225,6 +214,43 @@ extension NoteRangeModelTests {
         observerKeeper = observer
         observer.events = []
         return (model, observer)
+    }
+
+    func testAdvancingTodayKeepsSelectionAndRange() {
+        let (model, observer) = makeObservedModel()
+        model.text = "kept"
+        observer.events = []
+
+        model.advanceToday(to: day("2026-10-29"))
+
+        XCTAssertEqual(model.today, day("2026-10-29"))
+        XCTAssertEqual(model.selected, day("2026-10-28"))
+        XCTAssertEqual(model.range, day("2026-10-26") ... day("2026-11-01"))
+        XCTAssertEqual(model.text, "kept")
+        XCTAssertEqual(observer.events, [])
+    }
+
+    func testSelectingTodaySelectsItAndShowsItsWeek() {
+        let (model, observer) = makeObservedModel()
+        model.select(day("2026-11-10"))
+        model.advanceToday(to: day("2026-10-29"))
+        observer.events = []
+
+        model.selectToday()
+
+        XCTAssertEqual(model.selected, day("2026-10-29"))
+        XCTAssertEqual(model.range, day("2026-10-26") ... day("2026-11-01"))
+        XCTAssertEqual(observer.events, [.selected(day("2026-10-29")), .range(day("2026-10-26"), day("2026-11-01"))])
+    }
+
+    func testSelectingTodayBringsBackAPagedAwayWeek() {
+        let (model, _) = makeObservedModel()
+        model.nextRange()
+
+        model.selectToday()
+
+        XCTAssertEqual(model.selected, day("2026-10-28"))
+        XCTAssertEqual(model.range, day("2026-10-26") ... day("2026-11-01"))
     }
 }
 

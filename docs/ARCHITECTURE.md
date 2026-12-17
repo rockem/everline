@@ -175,9 +175,23 @@ sequenceDiagram
     P->>R: save unsaved edits, if any
 ```
 
-Leaving the app flushes synchronously. On macOS `Notebook` owns an `ExitFlusher` that listens for the terminate and
-window-close notifications; on iOS `MyApp` calls `Notebook.flush()` when the scene leaves the foreground. The views know
-nothing about it.
+Leaving the app flushes synchronously. `AppLifecycle` reports leaving to every listener: on macOS the terminate,
+window-close, resign-active and system or display sleep notifications; on iOS `MyApp` calls `leaving()` when the scene
+leaves `active`. The views know nothing about it.
+
+### Today moves on
+
+`AppLifecycle` also reports returning (macOS: become active, or wake while Everline is the active app; iOS: scene
+becomes `active`) and a date change (`NSCalendarDayChanged`). `Notebook` reads the day from an injected clock.
+
+- Date change: the model's Today label advances (`advanceToday`); selection and range stay.
+- Leaving: `Notebook` remembers the day (`leftOn`) unless it already holds one, so a sleep after leaving cannot
+  overwrite it.
+- Returning: the label advances, and if `leftOn` differs from the clock the model selects today and shows its week
+  (`selectToday`, also when today was selected but the week was paged away). Unsaved text is written by the persistor
+  through the resulting selection and range notifications. `leftOn` is cleared.
+
+The order of the midnight notification and the wake does not matter, because `leftOn` still holds the old day.
 
 ### Failure
 
