@@ -59,10 +59,11 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   range moves, after a pause in typing (2 seconds) or at a deadline while typing goes on (5 seconds, an `AutosaveTimer`
   on an injected `Scheduler`), and on `flush()`; it loads the notes of a range into the model (`loadNotes`) when it
   changes. `RetryingNoteStore` wraps the store: a failed call is retried, then the give-up handler runs (the app crashes
-  on purpose). `Notebook` is the composition root and keeps model and persistor alive. `AppLifecycle` reports leaving,
-  returning and a date change to several listeners (`NotePersistor` flushes on leaving). Leaving: macOS quit, window
-  close, resign active, system or display sleep; iOS scene leaves `active` (`MyApp` calls `leaving()`). Returning:
-  macOS become active, wake (only when Everline is the active app); iOS scene becomes `active`. Date change:
+  on purpose). `Notebook` is the composition root: it takes the model (made by `makeDefault()`, which also gives it to
+  `MyApp` for the views; tests keep their own reference) and keeps model and persistor alive. `AppLifecycle` reports
+  leaving, returning and a date change to several listeners (`NotePersistor` flushes on leaving). Leaving: macOS quit,
+  window close, resign active, system or display sleep; iOS scene leaves `active` (`MyApp` calls `leaving()`).
+  Returning: macOS become active, wake (only when Everline is the active app); iOS scene becomes `active`. Date change:
   `NSCalendarDayChanged`. `Notebook` takes a `clock` (`() -> Day`): a date change or return moves only the Today label
   (`advanceToday`); returning on a different day than the one it was left on (`leftOn`, set by the first leave) also
   selects the new today and shows its week (`selectToday`). `Notebook.makeDefault()` opens the SQLite file; the shared

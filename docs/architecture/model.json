@@ -455,38 +455,73 @@
       "conformsTo" : [
 
       ],
-      "doc" : "Tells its listener that the app is leaving: about to quit, a window closing, or (on iOS) going to the background, which the app reports with `leaving()`. It says nothing about what to do then.",
+      "doc" : "Tells its listeners when the app is leaving (about to quit, a window closing, losing focus, the machine going to sleep, or on iOS the scene leaving `active`), when it is returning (the reverse), and when the calendar day changed. On iOS the app reports leaving and returning itself, with `leaving()` and `returning()`. It says nothing about what to do then.",
       "file" : "everline\/AppLifecycle.swift",
       "kind" : "class",
-      "line" : 8,
+      "line" : 10,
       "members" : [
         {
-          "access" : "internal",
+          "access" : "private",
           "isStatic" : false,
           "kind" : "var",
-          "name" : "onLeaving",
-          "signature" : "var onLeaving: () -> Void"
+          "name" : "leavingListeners",
+          "signature" : "var leavingListeners: [() -> Void]"
         },
         {
           "access" : "private",
           "isStatic" : false,
-          "kind" : "let",
-          "name" : "center",
-          "signature" : "let center: NotificationCenter"
+          "kind" : "var",
+          "name" : "returningListeners",
+          "signature" : "var returningListeners: [() -> Void]"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "dateListeners",
+          "signature" : "var dateListeners: [() -> Void]"
         },
         {
           "access" : "private",
           "isStatic" : false,
           "kind" : "var",
           "name" : "observers",
-          "signature" : "var observers: [NSObjectProtocol]"
+          "signature" : "var observers: [(center: NotificationCenter, token: NSObjectProtocol)]"
         },
         {
           "access" : "internal",
           "isStatic" : false,
           "kind" : "init",
           "name" : "init",
-          "signature" : "init(center: NotificationCenter = .default)"
+          "signature" : "init(\n        center: NotificationCenter = .default,\n        workspaceCenter: NotificationCenter = AppLifecycle.defaultWorkspaceCenter,\n        isActive: @escaping () -> Bool = AppLifecycle.defaultIsActive\n    )"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "observe",
+          "signature" : "func observe(_ name: Notification.Name, on center: NotificationCenter, _ action: @escaping () -> Void)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "whenLeaving",
+          "signature" : "func whenLeaving(_ listener: @escaping () -> Void)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "whenReturning",
+          "signature" : "func whenReturning(_ listener: @escaping () -> Void)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "whenDateChanged",
+          "signature" : "func whenDateChanged(_ listener: @escaping () -> Void)"
         },
         {
           "access" : "internal",
@@ -494,6 +529,34 @@
           "kind" : "func",
           "name" : "leaving",
           "signature" : "func leaving()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "returning",
+          "signature" : "func returning()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "dateChanged",
+          "signature" : "func dateChanged()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "var",
+          "name" : "defaultWorkspaceCenter",
+          "signature" : "var defaultWorkspaceCenter: NotificationCenter"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "var",
+          "name" : "defaultIsActive",
+          "signature" : "var defaultIsActive: () -> Bool"
         }
       ],
       "name" : "AppLifecycle"
@@ -628,7 +691,7 @@
       "line" : 61,
       "members" : [
         {
-          "access" : "internal",
+          "access" : "private",
           "isStatic" : false,
           "kind" : "init",
           "name" : "init",
@@ -1309,9 +1372,9 @@
         {
           "access" : "internal",
           "isStatic" : false,
-          "kind" : "let",
+          "kind" : "var",
           "name" : "today",
-          "signature" : "let today: Day"
+          "signature" : "var today: Day"
         },
         {
           "access" : "internal",
@@ -1396,6 +1459,20 @@
           "kind" : "func",
           "name" : "select",
           "signature" : "func select(_ day: Day)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "advanceToday",
+          "signature" : "func advanceToday(to day: Day)"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "selectToday",
+          "signature" : "func selectToday()"
         },
         {
           "access" : "internal",
@@ -1745,7 +1822,7 @@
           "signature" : "let model: NoteRangeModel"
         },
         {
-          "access" : "internal",
+          "access" : "private",
           "isStatic" : false,
           "kind" : "let",
           "name" : "lifecycle",
@@ -1759,11 +1836,60 @@
           "signature" : "let persistor: NotePersistor"
         },
         {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "let",
+          "name" : "clock",
+          "signature" : "let clock: () -> Day"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "var",
+          "name" : "leftOn",
+          "signature" : "var leftOn: Day?"
+        },
+        {
           "access" : "internal",
           "isStatic" : false,
           "kind" : "init",
           "name" : "init",
-          "signature" : "init(\n        store: NoteStore,\n        today: Day,\n        calendar: DayCalendar,\n        scheduler: Scheduler = MainQueueScheduler(),\n        lifecycle: AppLifecycle = AppLifecycle(),\n        timing: AutosaveTiming = .standard\n    )"
+          "signature" : "init(\n        store: NoteStore,\n        clock: @escaping () -> Day,\n        calendar: DayCalendar,\n        scheduler: Scheduler = MainQueueScheduler(),\n        lifecycle: AppLifecycle = AppLifecycle(),\n        timing: AutosaveTiming = .standard\n    )"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "leaving",
+          "signature" : "func leaving()"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "returning",
+          "signature" : "func returning()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "left",
+          "signature" : "func left()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "returned",
+          "signature" : "func returned()"
+        },
+        {
+          "access" : "private",
+          "isStatic" : false,
+          "kind" : "func",
+          "name" : "advanceToday",
+          "signature" : "func advanceToday()"
         },
         {
           "access" : "internal",
@@ -1771,6 +1897,13 @@
           "kind" : "func",
           "name" : "makeDefault",
           "signature" : "func makeDefault() -> Notebook"
+        },
+        {
+          "access" : "internal",
+          "isStatic" : true,
+          "kind" : "func",
+          "name" : "todayFromEnv",
+          "signature" : "func todayFromEnv() -> Day?"
         }
       ],
       "name" : "Notebook"

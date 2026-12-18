@@ -1,7 +1,7 @@
 {
   "AppLifecycle": {
     "layer": "app",
-    "purpose": "Reports that the app is leaving (quit, window close, or iOS leaving the foreground) to one listener, without deciding what to do."
+    "purpose": "Tells its listeners when the app is leaving, returning (macOS activation or wake, iOS scene active) or the calendar day changed, without deciding what to do."
   },
   "AutosaveTimer": {
     "layer": "support",
@@ -89,7 +89,7 @@
   },
   "Notebook": {
     "layer": "app",
-    "purpose": "The composition root: builds the model and persistor over a given store, keeps them alive and exposes the model and the app lifecycle."
+    "purpose": "The composition root: builds the model and persistor over a given store, keeps them alive, owns the lifecycle and moves Today (and the selection after a return on a later day) from an injected clock."
   },
   "NotebookDatabase": {
     "layer": "storage",

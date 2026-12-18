@@ -77,6 +77,39 @@ final class ExtractorTests: XCTestCase {
         XCTAssertEqual(try type("Unknown", in: model).kind, "extension")
     }
 
+    func testTheDeclarationWinsOverAnExtensionSeenFirst() throws {
+        let model = ArchitectureExtractor.extract([
+            SourceFile(path: "A+Extras.swift", text: "extension A { func two() {} }"),
+            SourceFile(path: "A.swift", text: "/// The A.\npublic struct A { func one() {} }")
+        ])
+
+        let merged = try type("A", in: model)
+        XCTAssertEqual([merged.kind, merged.file, merged.access, merged.doc], ["struct", "A.swift", "public", "The A."])
+        XCTAssertEqual(merged.line, 2)
+        XCTAssertEqual(merged.members.map(\.name), ["two", "one"])
+    }
+
+    func testMembersTakeTheAccessOfTheirExtension() throws {
+        let model = extract("""
+        struct A {}
+        private extension A {
+            init(x: Int) {}
+            public func shown() {}
+        }
+        """)
+
+        XCTAssertEqual(try type("A", in: model).members.map(\.access), ["private", "public"])
+    }
+
+    func testQualifiedTypeReferencesMakeEdges() {
+        let model = extract("""
+        struct Outer { struct Inner {} }
+        struct Consumer { let x: Outer.Inner }
+        """)
+
+        XCTAssertTrue(model.edges.contains { $0.from == "Consumer" && $0.to == "Outer.Inner" })
+    }
+
     func testNestedTypesGetQualifiedNames() throws {
         let model = extract("struct Outer { final class Inner { func work() {} } }")
 

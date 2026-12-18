@@ -99,7 +99,13 @@ private final class Walker: SyntaxVisitor {
             access: Self.access(of: node.modifiers), attributes: [], doc: Self.doc(of: node), conformsTo: [],
             members: []
         )
-        if info.kind == "extension", !isExtension { info.kind = kind }
+        if info.kind == "extension", !isExtension {
+            info.kind = kind
+            info.file = file.path
+            info.line = converter.location(for: node.positionAfterSkippingLeadingTrivia).line
+            info.access = Self.access(of: node.modifiers)
+            info.doc = Self.doc(of: node)
+        }
         for inherited in node.inheritanceClause?.inheritedTypes ?? [] {
             let text = inherited.type.trimmedDescription
             if !info.conformsTo.contains(text) { info.conformsTo.append(text) }
@@ -117,13 +123,13 @@ private final class Walker: SyntaxVisitor {
     override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
         let generics = node.genericParameterClause?.trimmedDescription ?? ""
         record("func", node.name.text, "func \(node.name.text)\(generics)\(node.signature.trimmedDescription)",
-               node.modifiers)
+               node.modifiers, in: node)
         return .visitChildren
     }
 
     override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
         let optional = node.optionalMark?.text ?? ""
-        record("init", "init", "init\(optional)\(node.signature.trimmedDescription)", node.modifiers)
+        record("init", "init", "init\(optional)\(node.signature.trimmedDescription)", node.modifiers, in: node)
         return .visitChildren
     }
 
@@ -132,7 +138,7 @@ private final class Walker: SyntaxVisitor {
         for binding in node.bindings {
             let name = binding.pattern.trimmedDescription
             let type = binding.typeAnnotation.map { ": \($0.type.trimmedDescription)" } ?? ""
-            record(kind, name, "\(kind) \(name)\(type)", node.modifiers)
+            record(kind, name, "\(kind) \(name)\(type)", node.modifiers, in: node)
         }
         return .visitChildren
     }
@@ -140,19 +146,21 @@ private final class Walker: SyntaxVisitor {
     override func visit(_ node: EnumCaseDeclSyntax) -> SyntaxVisitorContinueKind {
         for element in node.elements {
             let parameters = element.parameterClause?.trimmedDescription ?? ""
-            record("case", element.name.text, "case \(element.name.text)\(parameters)", node.modifiers)
+            record("case", element.name.text, "case \(element.name.text)\(parameters)", node.modifiers, in: node)
         }
         return .visitChildren
     }
 
     override func visit(_ node: TypeAliasDeclSyntax) -> SyntaxVisitorContinueKind {
-        record("typealias", node.name.text, "typealias \(node.name.text)", node.modifiers)
+        record("typealias", node.name.text, "typealias \(node.name.text)", node.modifiers, in: node)
         return .visitChildren
     }
 
-    private func record(_ kind: String, _ name: String, _ signature: String, _ modifiers: DeclModifierListSyntax) {
+    private func record(_ kind: String, _ name: String, _ signature: String, _ modifiers: DeclModifierListSyntax,
+                        in node: some SyntaxProtocol) {
         guard known == nil, bodyDepth == 0, let owner, var info = declarations.types[owner] else { return }
-        let member = Member(kind: kind, name: name, signature: signature, access: Self.access(of: modifiers),
+        let member = Member(kind: kind, name: name, signature: signature,
+                            access: Self.memberAccess(of: modifiers, in: node),
                             isStatic: modifiers.contains { $0.name.text == "static" || $0.name.text == "class" })
         if !info.members.contains(member) {
             info.members.append(member)
@@ -202,6 +210,11 @@ private final class Walker: SyntaxVisitor {
         return .visitChildren
     }
 
+    override func visit(_ node: MemberTypeSyntax) -> SyntaxVisitorContinueKind {
+        reference(node.name.text)
+        return .visitChildren
+    }
+
     override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
         reference(node.baseName.text)
         return .visitChildren
@@ -217,9 +230,21 @@ private final class Walker: SyntaxVisitor {
     // MARK: Helpers
 
     private static func access(of modifiers: DeclModifierListSyntax) -> String {
+        explicitAccess(of: modifiers) ?? "internal"
+    }
+
+    private static func explicitAccess(of modifiers: DeclModifierListSyntax) -> String? {
         let levels = ["open", "public", "package", "internal", "fileprivate", "private"]
         let names = modifiers.filter { $0.detail == nil }.map(\.name.text)
-        return levels.first { names.contains($0) } ?? "internal"
+        return levels.first { names.contains($0) }
+    }
+
+    /// A member without its own access level takes the one written on its extension (`private extension X`).
+    private static func memberAccess(of modifiers: DeclModifierListSyntax, in node: some SyntaxProtocol) -> String {
+        if let explicit = explicitAccess(of: modifiers) { return explicit }
+        let group = sequence(first: node.parent, next: { $0?.parent }).lazy
+            .compactMap { $0?.asProtocol(DeclGroupSyntax.self) }.first
+        return (group as? ExtensionDeclSyntax).flatMap { explicitAccess(of: $0.modifiers) } ?? "internal"
     }
 
     private static func doc(of node: some SyntaxProtocol) -> String {

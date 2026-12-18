@@ -39,8 +39,11 @@ for path in paths {
     }
 }
 
-let sources = urls.sorted { $0.path < $1.path }.compactMap { url -> SourceFile? in
-    guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+let sources = urls.sorted { $0.path < $1.path }.map { url -> SourceFile in
+    guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+        FileHandle.standardError.write(Data("cannot read \(url.path)\n".utf8))
+        exit(1)
+    }
     let prefix = rootURL.path + "/"
     let relative = url.path.hasPrefix(prefix) ? String(url.path.dropFirst(prefix.count)) : url.path
     return SourceFile(path: relative, text: text)

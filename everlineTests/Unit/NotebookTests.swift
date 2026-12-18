@@ -6,9 +6,11 @@ final class NotebookTests: XCTestCase {
     private var store: FakeNoteStore!
     private let today = Day(2026, 10, 28)
     private lazy var now = today
+    private var midnightAfterNextRead = false
     private let lifecycle = AppLifecycle(center: NotificationCenter(), workspaceCenter: NotificationCenter())
-    /// The notebook owns the model and persistor; tests keep it alive.
-    private var keeper: Notebook?
+    /// The notebook owns the persistor; tests keep it alive, and keep the model they drive and read.
+    private var notebook: Notebook!
+    private var model: NoteRangeModel!
 
     override func setUp() {
         store = FakeNoteStore()
@@ -17,109 +19,124 @@ final class NotebookTests: XCTestCase {
     func testOpensWithSavedNotes() {
         store.notes = [today: "saved"]
 
-        let notebook = makeNotebook()
+        makeNotebook()
 
-        XCTAssertEqual(notebook.model.text, "saved")
+        XCTAssertEqual(model.text, "saved")
     }
 
     func testTheAppCanReportLeavingAndReturning() {
-        let notebook = makeNotebook()
-        notebook.model.text = "typed"
-        notebook.model.select(Day(2026, 10, 27))
+        makeNotebook()
+        model.text = "typed"
+        model.select(Day(2026, 10, 27))
 
         notebook.leaving()
         now = Day(2026, 11, 3)
         notebook.returning()
 
         XCTAssertEqual(store.notes[today], "typed")
-        XCTAssertEqual(notebook.model.selected, now)
+        XCTAssertEqual(model.selected, now)
     }
 
-    private func makeNotebook() -> Notebook {
+    private func makeNotebook() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        let notebook = Notebook(
+        let dayCalendar = DayCalendar(calendar)
+        model = NoteRangeModel(today: today, calendar: dayCalendar)
+        notebook = Notebook(
+            model: model,
             store: store,
-            clock: { [unowned self] in now },
-            calendar: DayCalendar(calendar),
+            clock: { [unowned self] in
+                let current = now
+                if midnightAfterNextRead { now = Day(2026, 10, 29) }
+                return current
+            },
             scheduler: ManualScheduler(),
             lifecycle: lifecycle
         )
-        keeper = notebook
-        return notebook
     }
 
     func testMidnightInUseMovesTodayButNotTheSelection() {
-        let notebook = makeNotebook()
+        makeNotebook()
 
         now = Day(2026, 10, 29)
         lifecycle.dateChanged()
 
-        XCTAssertEqual(notebook.model.today, Day(2026, 10, 29))
-        XCTAssertEqual(notebook.model.selected, today)
+        XCTAssertEqual(model.today, Day(2026, 10, 29))
+        XCTAssertEqual(model.selected, today)
     }
 
     func testReturningOnALaterDayOpensThatDay() {
-        let notebook = makeNotebook()
-        notebook.model.select(Day(2026, 10, 27))
+        makeNotebook()
+        model.select(Day(2026, 10, 27))
 
         lifecycle.leaving()
         now = Day(2026, 11, 3)
         lifecycle.returning()
 
-        XCTAssertEqual(notebook.model.today, now)
-        XCTAssertEqual(notebook.model.selected, now)
-        XCTAssertEqual(notebook.model.range, Day(2026, 11, 2) ... Day(2026, 11, 8))
+        XCTAssertEqual(model.today, now)
+        XCTAssertEqual(model.selected, now)
+        XCTAssertEqual(model.range, Day(2026, 11, 2) ... Day(2026, 11, 8))
     }
 
     func testReturningOnTheSameDayChangesNothing() {
-        let notebook = makeNotebook()
-        notebook.model.select(Day(2026, 10, 27))
+        makeNotebook()
+        model.select(Day(2026, 10, 27))
 
         lifecycle.leaving()
         lifecycle.returning()
 
-        XCTAssertEqual(notebook.model.selected, Day(2026, 10, 27))
+        XCTAssertEqual(model.selected, Day(2026, 10, 27))
     }
 
     func testMidnightBeforeTheWakeStillOpensTheNewDay() {
-        let notebook = makeNotebook()
+        makeNotebook()
         lifecycle.leaving()
 
         now = Day(2026, 10, 29)
         lifecycle.dateChanged()
         lifecycle.returning()
 
-        XCTAssertEqual(notebook.model.selected, now)
+        XCTAssertEqual(model.selected, now)
     }
 
     func testSleepingAfterLeavingKeepsTheDayYouLeftOn() {
-        let notebook = makeNotebook()
+        makeNotebook()
         lifecycle.leaving()
 
         now = Day(2026, 10, 29)
         lifecycle.leaving()
         lifecycle.returning()
 
-        XCTAssertEqual(notebook.model.selected, now)
+        XCTAssertEqual(model.selected, now)
+    }
+
+    func testMidnightDuringTheReturnIsNotHalfApplied() {
+        makeNotebook()
+        model.select(Day(2026, 10, 27))
+        lifecycle.leaving()
+
+        midnightAfterNextRead = true
+        lifecycle.returning()
+
+        XCTAssertEqual(model.selected, Day(2026, 10, 27))
     }
 
     func testReturningTwiceOpensTheNewDayOnce() {
-        let notebook = makeNotebook()
+        makeNotebook()
         lifecycle.leaving()
         now = Day(2026, 10, 29)
         lifecycle.returning()
-        notebook.model.select(Day(2026, 10, 27))
+        model.select(Day(2026, 10, 27))
 
         lifecycle.returning()
 
-        XCTAssertEqual(notebook.model.selected, Day(2026, 10, 27))
+        XCTAssertEqual(model.selected, Day(2026, 10, 27))
     }
 
     func testLeavingStillSavesUnsavedText() {
-        let notebook = makeNotebook()
-        notebook.model.text = "typed"
+        makeNotebook()
+        model.text = "typed"
 
         lifecycle.leaving()
 

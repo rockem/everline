@@ -1,9 +1,9 @@
 import Foundation
 
-/// The composition root: a model, the persistor that keeps it in step with a store, and the lifetime of both (the
-/// model only holds its observer weakly).
+/// The composition root: the persistor that keeps a model in step with a store, and the lifetime of both (the model
+/// only holds its observer weakly). The model is made by the caller, which also hands it to the views.
 final class Notebook {
-    let model: NoteRangeModel
+    private let model: NoteRangeModel
     private let lifecycle: AppLifecycle
     private let persistor: NotePersistor
     private let clock: () -> Day
@@ -12,15 +12,15 @@ final class Notebook {
     private var leftOn: Day?
 
     init(
+        model: NoteRangeModel,
         store: NoteStore,
         clock: @escaping () -> Day,
-        calendar: DayCalendar,
         scheduler: Scheduler = MainQueueScheduler(),
         lifecycle: AppLifecycle = AppLifecycle(),
         timing: AutosaveTiming = .standard
     ) {
+        self.model = model
         self.clock = clock
-        model = NoteRangeModel(today: clock(), calendar: calendar)
         self.lifecycle = lifecycle
         persistor = NotePersistor(
             store: store,
@@ -50,8 +50,9 @@ final class Notebook {
     }
 
     private func returned() {
-        advanceToday()
-        if let leftOn, leftOn != clock() {
+        let day = clock()
+        model.advanceToday(to: day)
+        if let leftOn, leftOn != day {
             model.selectToday()
         }
         leftOn = nil
@@ -64,9 +65,8 @@ final class Notebook {
 
 extension Notebook {
     /// The real notebook: the SQLite file from `NotebookDatabase.defaultLocation()` (`EVERLINE_DIR` overrides the
-    /// folder) behind the retry-then-crash policy. `EVERLINE_TODAY=YYYY-MM-DD` overrides today so UI tests are
-    /// deterministic.
-    static func makeDefault() -> Notebook {
+    /// folder) behind the retry-then-crash policy, over the given model.
+    static func makeDefault(model: NoteRangeModel, clock: @escaping () -> Day) -> Notebook {
         let store: NoteStore
         do {
             let location = try NotebookDatabase.defaultLocation()
@@ -74,13 +74,6 @@ extension Notebook {
         } catch {
             fatalError("Cannot open the notebook: \(error)")
         }
-        let calendar = DayCalendar(.current)
-        let fixed = todayFromEnv()
-        return Notebook(store: store, clock: { fixed ?? calendar.day(of: Date()) }, calendar: calendar)
-    }
-
-    static func todayFromEnv() -> Day? {
-        let todayEnv = ProcessInfo.processInfo.environment["EVERLINE_TODAY"]
-        return todayEnv.flatMap { Day(iso: $0) }
+        return Notebook(model: model, store: store, clock: clock)
     }
 }

@@ -38,7 +38,7 @@ flowchart TD
 
 | Part                  | Responsibility                                                                                |
 | --------------------- | --------------------------------------------------------------------------------------------- |
-| `Notebook`            | Builds model, persistor and store stack, attaches the observer, keeps both alive.             |
+| `Notebook`            | Takes the model, builds the persistor, attaches the observer, keeps both alive.               |
 | `NoteRangeModel`      | Today, the selected day, a range of days, the notes of that range plus the selected day.      |
 | `NotePersistor`       | Keeps unsaved edits; writes them on a move, pause or exit, retries failures; loads ranges.    |
 | `RetryingNoteStore`   | Retries a failed store call, then runs the give-up handler (the app crashes on purpose).      |
