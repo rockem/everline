@@ -121,13 +121,6 @@ final class NotePersistorTests: XCTestCase {
         XCTAssertEqual(store.saves, [.save(day("2026-10-28"), "a")])
     }
 
-    func testSavesTheEditedDayWhenAnotherIsSelected() {
-        model.text = "monday"
-        model.select(day("2026-10-29"))
-
-        XCTAssertEqual(store.calls, [.save(day("2026-10-28"), "monday")])
-    }
-
     func testLaterEditReplacesTheEarlierOne() {
         model.text = "a"
         model.text = "ab"

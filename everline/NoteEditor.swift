@@ -64,6 +64,8 @@ import SwiftUI
         }
     }
 
+    /// The SwiftUI face of the note text view: shows `text` in a `NoteTextView` with the note typography and writes
+    /// every edit, undo included, back to the binding. It owns no text of its own.
     struct NoteEditor: NSViewRepresentable {
         @Binding var text: String
 
@@ -116,6 +118,7 @@ import SwiftUI
             applyTypography(to: textView)
         }
 
+        /// Carries edits from the text storage to the binding and supplies the editor's own undo manager.
         final class Coordinator: NSObject, NSTextStorageDelegate, NSTextViewDelegate {
             var text: Binding<String>
             /// Per-editor undo history. The window's shared manager would keep actions targeting a text view that
@@ -214,6 +217,8 @@ import SwiftUI
         }
     }
 
+    /// The SwiftUI face of the note text view: shows `text` in a `NoteTextView` with the note typography and writes
+    /// every edit, undo included, back to the binding. It owns no text of its own.
     struct NoteEditor: UIViewRepresentable {
         @Binding var text: String
 
@@ -234,6 +239,7 @@ import SwiftUI
             if uiView.text != text { uiView.text = text }
         }
 
+        /// Carries edits from the text view to the binding.
         final class Coordinator: NSObject, UITextViewDelegate {
             var text: Binding<String>
 

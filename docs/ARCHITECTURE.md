@@ -10,7 +10,8 @@ are in `CLAUDE.md`.
 - **Policy lives in one place.** `NotePersistor` decides when to load and save. `RetryingNoteStore` decides what a
   failure means. Neither the model nor the views know about either.
 - **Everything storage-specific is behind `NoteStore`.** SQLite and GRDB appear only in `everline/SQLite/`.
-- **Wiring is explicit.** `Notebook` is the one place that builds and connects the parts. There is no global state.
+- **Wiring is explicit.** `MyApp` makes the calendar, the clock and the model; `Notebook` connects the persistor and
+  the store to that model. There is no global state.
 - **No visual terms below the views.** The model talks about a selected day and a range of days, not strips, weeks on
   screen or highlights.
 
@@ -19,11 +20,12 @@ are in `CLAUDE.md`.
 ```mermaid
 flowchart TD
     App[MyApp] -->|owns| NB[Notebook<br/>composition root]
+    App -->|creates| M[NoteRangeModel<br/>passive state]
     App -->|shows| CV[ContentView]
     CV --> WS[WeekStrip]
     CV --> NE[NoteEditor]
 
-    NB -->|creates| M[NoteRangeModel<br/>passive state]
+    NB -->|takes, keeps alive| M
     NB -->|creates and keeps alive| P[NotePersistor<br/>load and save policy]
     NB -->|builds store stack| R[RetryingNoteStore<br/>failure policy]
 
@@ -38,7 +40,7 @@ flowchart TD
 
 | Part                  | Responsibility                                                                                |
 | --------------------- | --------------------------------------------------------------------------------------------- |
-| `Notebook`            | Builds model, persistor and store stack, attaches the observer, keeps both alive.             |
+| `Notebook`            | Takes the model, builds the persistor, attaches the observer, keeps both alive.               |
 | `NoteRangeModel`      | Today, the selected day, a range of days, the notes of that range plus the selected day.      |
 | `NotePersistor`       | Keeps unsaved edits; writes them on a move, pause or exit, retries failures; loads ranges.    |
 | `RetryingNoteStore`   | Retries a failed store call, then runs the give-up handler (the app crashes on purpose).      |
@@ -99,8 +101,8 @@ sequenceDiagram
     participant P as NotePersistor
     participant R as RetryingNoteStore
 
-    App->>NB: makeDefault()
-    NB->>M: create (today, selected today, week range)
+    App->>M: create (today, calendar; selected today, week range)
+    App->>NB: makeDefault(model, clock)
     NB->>P: create (store, model)
     NB->>M: observer = persistor
     M->>P: rangeChanged(first, last)
@@ -175,9 +177,23 @@ sequenceDiagram
     P->>R: save unsaved edits, if any
 ```
 
-Leaving the app flushes synchronously. On macOS `Notebook` owns an `ExitFlusher` that listens for the terminate and
-window-close notifications; on iOS `MyApp` calls `Notebook.flush()` when the scene leaves the foreground. The views know
-nothing about it.
+Leaving the app flushes synchronously. `AppLifecycle` reports leaving to every listener: on macOS the terminate,
+window-close, resign-active and system or display sleep notifications; on iOS `MyApp` calls `leaving()` when the scene
+leaves `active`. The views know nothing about it.
+
+### Today moves on
+
+`AppLifecycle` also reports returning (macOS: become active, or wake while Everline is the active app; iOS: scene
+becomes `active`) and a date change (`NSCalendarDayChanged`). `Notebook` reads the day from an injected clock.
+
+- Date change: the model's Today label advances (`advanceToday`); selection and range stay.
+- Leaving: `Notebook` remembers the day (`leftOn`) unless it already holds one, so a sleep after leaving cannot
+  overwrite it.
+- Returning: the label advances, and if `leftOn` differs from the clock the model selects today and shows its week
+  (`selectToday`, also when today was selected but the week was paged away). Unsaved text is written by the persistor
+  through the resulting selection and range notifications. `leftOn` is cleared.
+
+The order of the midnight notification and the wake does not matter, because `leftOn` still holds the old day.
 
 ### Failure
 

@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// The row of seven days with the previous and next week arrows. Shows which day is selected, which is today and which
+/// have a note; presses select a day or page the range. It reads the model and tells it what was pressed, and holds
+/// no state of its own.
 struct WeekStrip: View {
     let model: NoteRangeModel
     @ScaledMetric(relativeTo: .title3) private var rowHeight: CGFloat = 72

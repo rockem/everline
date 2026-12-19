@@ -1,5 +1,6 @@
-# Bundled third-party fonts and their licenses are kept exactly as shipped.
-exclude: ^everline/Fonts/
+# Bundled third-party fonts and their licenses are kept exactly as shipped; the architecture page and its model are
+# generated (see the `architecture-page` agent); `tools/` holds separate packages, not part of the app.
+exclude: ^(everline/Fonts/|docs/architecture/|tools/)
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

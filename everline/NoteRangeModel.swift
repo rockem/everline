@@ -14,7 +14,7 @@ protocol NoteRangeObserver: AnyObject {
 /// or schedules anything itself.
 @Observable
 final class NoteRangeModel {
-    let today: Day
+    private(set) var today: Day
     private(set) var selected: Day
     /// The days whose notes the model holds besides the selected one: today a week. Paging moves it and keeps the
     /// selection; selecting a day outside it moves it to that day's week.
@@ -71,6 +71,19 @@ final class NoteRangeModel {
         observer?.selectionChanged(to: day)
         if !range.contains(day) {
             move(to: Self.week(of: day, in: calendar))
+        }
+    }
+
+    /// The date moved on: only the Today label follows. Selection and range stay.
+    func advanceToday(to day: Day) {
+        today = day
+    }
+
+    /// Selects today and shows its week, also when today is already selected but the range was paged away.
+    func selectToday() {
+        select(today)
+        if !range.contains(today) {
+            move(to: Self.week(of: today, in: calendar))
         }
     }
 

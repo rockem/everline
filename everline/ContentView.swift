@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// The page: the week strip above one centered column with the selected day's title and its note editor. It lays the
+/// pieces out and connects the editor to the model's text; what happens to the text is the model's business.
 struct ContentView: View {
     @State private var model: NoteRangeModel
 
