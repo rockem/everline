@@ -108,7 +108,8 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
 ## After a plan
 
 When a plan or feature is finished (tests green), run the `architecture-page` agent (`.claude/agents/`): it regenerates
-`docs/architecture/model.json` and updates the page `docs/architecture/index.html`.
+`docs/architecture/model.json` and updates the page `docs/architecture/index.html`. Both are git-ignored (generated; run
+the agent to get them); only `docs/architecture/notes.json`, its hand-kept input, is tracked.
 
 ## Delivery
 
