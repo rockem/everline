@@ -10,7 +10,8 @@ are in `CLAUDE.md`.
 - **Policy lives in one place.** `NotePersistor` decides when to load and save. `RetryingNoteStore` decides what a
   failure means. Neither the model nor the views know about either.
 - **Everything storage-specific is behind `NoteStore`.** SQLite and GRDB appear only in `everline/SQLite/`.
-- **Wiring is explicit.** `Notebook` is the one place that builds and connects the parts. There is no global state.
+- **Wiring is explicit.** `MyApp` makes the calendar, the clock and the model; `Notebook` connects the persistor and
+  the store to that model. There is no global state.
 - **No visual terms below the views.** The model talks about a selected day and a range of days, not strips, weeks on
   screen or highlights.
 
@@ -19,11 +20,12 @@ are in `CLAUDE.md`.
 ```mermaid
 flowchart TD
     App[MyApp] -->|owns| NB[Notebook<br/>composition root]
+    App -->|creates| M[NoteRangeModel<br/>passive state]
     App -->|shows| CV[ContentView]
     CV --> WS[WeekStrip]
     CV --> NE[NoteEditor]
 
-    NB -->|creates| M[NoteRangeModel<br/>passive state]
+    NB -->|takes, keeps alive| M
     NB -->|creates and keeps alive| P[NotePersistor<br/>load and save policy]
     NB -->|builds store stack| R[RetryingNoteStore<br/>failure policy]
 
@@ -99,8 +101,8 @@ sequenceDiagram
     participant P as NotePersistor
     participant R as RetryingNoteStore
 
-    App->>NB: makeDefault()
-    NB->>M: create (today, selected today, week range)
+    App->>M: create (today, calendar; selected today, week range)
+    App->>NB: makeDefault(model, clock)
     NB->>P: create (store, model)
     NB->>M: observer = persistor
     M->>P: rangeChanged(first, last)
