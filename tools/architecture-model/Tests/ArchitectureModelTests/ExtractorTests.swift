@@ -101,6 +101,18 @@ final class ExtractorTests: XCTestCase {
         XCTAssertEqual(try type("A", in: model).members.map(\.access), ["private", "public"])
     }
 
+    func testMembersTakeTheAccessOfTheirType() throws {
+        let model = extract("""
+        private struct Hidden { let a: Int; init(a: Int) { self.a = a } }
+        public struct Shown { let b: Int }
+        public enum Mode { case one }
+        """)
+
+        XCTAssertEqual(try type("Hidden", in: model).members.map(\.access), ["private", "private"])
+        XCTAssertEqual(try type("Shown", in: model).members.map(\.access), ["internal"])
+        XCTAssertEqual(try type("Mode", in: model).members.map(\.access), ["public"])
+    }
+
     func testQualifiedTypeReferencesMakeEdges() {
         let model = extract("""
         struct Outer { struct Inner {} }

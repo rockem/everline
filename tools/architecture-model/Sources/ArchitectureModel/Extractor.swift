@@ -239,12 +239,22 @@ private final class Walker: SyntaxVisitor {
         return levels.first { names.contains($0) }
     }
 
-    /// A member without its own access level takes the one written on its extension (`private extension X`).
+    /// A member without its own access level takes the one its enclosing declaration gives it: all of an extension's or
+    /// protocol's, an enum case's from its enum, and from any other type only `private` and `fileprivate` (members of
+    /// a `public` type are `internal` by default).
     private static func memberAccess(of modifiers: DeclModifierListSyntax, in node: some SyntaxProtocol) -> String {
         if let explicit = explicitAccess(of: modifiers) { return explicit }
-        let group = sequence(first: node.parent, next: { $0?.parent }).lazy
-            .compactMap { $0?.asProtocol(DeclGroupSyntax.self) }.first
-        return (group as? ExtensionDeclSyntax).flatMap { explicitAccess(of: $0.modifiers) } ?? "internal"
+        var parent = node.parent
+        while let current = parent {
+            if let group = current.asProtocol(DeclGroupSyntax.self) {
+                let level = explicitAccess(of: group.modifiers) ?? "internal"
+                let inherits = current.is(ExtensionDeclSyntax.self) || current.is(ProtocolDeclSyntax.self)
+                    || node.is(EnumCaseDeclSyntax.self)
+                return inherits || level == "private" || level == "fileprivate" ? level : "internal"
+            }
+            parent = current.parent
+        }
+        return "internal"
     }
 
     private static func doc(of node: some SyntaxProtocol) -> String {
