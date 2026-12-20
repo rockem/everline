@@ -38,3 +38,17 @@ struct DayCalendar {
         return Day(parts.year ?? 1, parts.month ?? 1, parts.day ?? 1)
     }
 }
+
+extension DayCalendar {
+    /// The calendar of the system settings.
+    static func makeDefault() -> DayCalendar {
+        DayCalendar(.current)
+    }
+
+    /// Today by the system clock, read anew on each call. `EVERLINE_TODAY=YYYY-MM-DD` fixes it so UI tests are
+    /// deterministic.
+    func makeClock() -> () -> Day {
+        let fixed = ProcessInfo.processInfo.environment["EVERLINE_TODAY"].flatMap { Day(iso: $0) }
+        return { fixed ?? day(of: Date()) }
+    }
+}

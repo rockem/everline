@@ -14,6 +14,9 @@ with plans in `docs/superpowers/plans/`.
   (use `everlineUITests/EverlineE2ETests/<name>` for e2e tests)
 - iOS compile check (no iOS tests exist): `xcodebuild -project everline.xcodeproj -scheme everline
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build`
+- Architecture model of the app as JSON (`docs/architecture/model.json`: types, members, dependencies), made by the
+  SwiftSyntax tool in `tools/architecture-model` (its own package, not part of the app; `swift test` runs its tests):
+  `make architecture`
 - Package an unsigned release zip: `make package VERSION=0.0.1 BUILD=1` (VERSION must be `MAJOR.MINOR.PATCH`)
 - Editor LSP setup (Neovim etc.; needs `xcode-build-server`): `make buildserver`, then build once and restart the LSP
 - Lint everything: `pre-commit run --all-files` (needs Docker for the SwiftLint image). SwiftLint alone:
@@ -56,10 +59,16 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   range moves, after a pause in typing (2 seconds) or at a deadline while typing goes on (5 seconds, an `AutosaveTimer`
   on an injected `Scheduler`), and on `flush()`; it loads the notes of a range into the model (`loadNotes`) when it
   changes. `RetryingNoteStore` wraps the store: a failed call is retried, then the give-up handler runs (the app crashes
-  on purpose). `Notebook` is the composition root, keeps model and persistor alive and offers `flush()` for "the app is
-  leaving": on macOS an `ExitFlusher` calls it on quit and window close, on iOS `MyApp` calls it when the scene leaves
-  `active`. `Notebook.makeDefault()` opens the SQLite file; the shared `everline` scheme sets `EVERLINE_DIR=unit-tests`
-  for the test action, because the hosted unit tests launch the app, so they never open the real notebook.
+  on purpose). `Notebook` is the composition root: it takes the model (made by `makeDefault()`, which also gives it to
+  `MyApp` for the views; tests keep their own reference) and keeps model and persistor alive. `AppLifecycle` reports
+  leaving, returning and a date change to several listeners (`NotePersistor` flushes on leaving). Leaving: macOS quit,
+  window close, resign active, system or display sleep; iOS scene leaves `active` (`MyApp` calls `leaving()`).
+  Returning: macOS become active, wake (only when Everline is the active app); iOS scene becomes `active`. Date change:
+  `NSCalendarDayChanged`. `Notebook` takes a `clock` (`() -> Day`): a date change or return moves only the Today label
+  (`advanceToday`); returning on a different day than the one it was left on (`leftOn`, set by the first leave) also
+  selects the new today and shows its week (`selectToday`). `Notebook.makeDefault()` opens the SQLite file; the shared
+  `everline` scheme sets `EVERLINE_DIR=unit-tests` for the test action, because the hosted unit tests launch the app, so
+  they never open the real notebook.
 - `Day` is a time-zone-independent year/month/day value (pure data). `DayCalendar` wraps a `Calendar` and does the
   day arithmetic and week computation; never use 86 400-second offsets.
 - `NoteStore` (`notes(scope:from:to:)`, `save(_:for:)`) is where notes live; everything specific to SQLite and GRDB
@@ -95,6 +104,12 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   behind (issue #23).
 - Tests locate elements by accessibility identifier: `note-editor`, `day-YYYY-MM-DD`, `previous-week`, `next-week`,
   `note-dot` (the dot under a day whose note has text), `page-title`.
+
+## After a plan
+
+When a plan or feature is finished (tests green), run the `architecture-page` agent (`.claude/agents/`): it regenerates
+`docs/architecture/model.json` and updates the page `docs/architecture/index.html`. Both are git-ignored (generated; run
+the agent to get them); only `docs/architecture/notes.json`, its hand-kept input, is tracked.
 
 ## Delivery
 

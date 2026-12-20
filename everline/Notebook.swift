@@ -1,22 +1,26 @@
 import Foundation
 
-/// The composition root: a model, the persistor that keeps it in step with a store, and the lifetime of both (the
-/// model only holds its observer weakly).
+/// The composition root: the persistor that keeps a model in step with a store, and the lifetime of both (the model
+/// only holds its observer weakly). The model is made by the caller, which also hands it to the views.
 final class Notebook {
-    let model: NoteRangeModel
-    /// Reports the app leaving to the persistor. The app tells it when a scene goes to the background (iOS).
-    let lifecycle: AppLifecycle
+    private let model: NoteRangeModel
+    private let lifecycle: AppLifecycle
     private let persistor: NotePersistor
+    private let clock: () -> Day
+    /// The day Everline was left on, while it is away. Leaving sets it only when empty, so a later sleep cannot
+    /// overwrite it; returning compares it with the clock and clears it.
+    private var leftOn: Day?
 
     init(
+        model: NoteRangeModel,
         store: NoteStore,
-        today: Day,
-        calendar: DayCalendar,
+        clock: @escaping () -> Day,
         scheduler: Scheduler = MainQueueScheduler(),
         lifecycle: AppLifecycle = AppLifecycle(),
         timing: AutosaveTiming = .standard
     ) {
-        model = NoteRangeModel(today: today, calendar: calendar)
+        self.model = model
+        self.clock = clock
         self.lifecycle = lifecycle
         persistor = NotePersistor(
             store: store,
@@ -26,14 +30,43 @@ final class Notebook {
             timing: timing
         )
         model.observer = persistor
+        lifecycle.whenLeaving { [weak self] in self?.left() }
+        lifecycle.whenReturning { [weak self] in self?.returned() }
+        lifecycle.whenDateChanged { [weak self] in self?.advanceToday() }
+    }
+
+    /// The app tells the notebook when a scene leaves `active` (iOS; macOS reports this itself).
+    func leaving() {
+        lifecycle.leaving()
+    }
+
+    /// The app tells the notebook when a scene becomes `active` (iOS; macOS reports this itself).
+    func returning() {
+        lifecycle.returning()
+    }
+
+    private func left() {
+        leftOn = leftOn ?? clock()
+    }
+
+    private func returned() {
+        let day = clock()
+        model.advanceToday(to: day)
+        if let leftOn, leftOn != day {
+            model.selectToday()
+        }
+        leftOn = nil
+    }
+
+    private func advanceToday() {
+        model.advanceToday(to: clock())
     }
 }
 
 extension Notebook {
     /// The real notebook: the SQLite file from `NotebookDatabase.defaultLocation()` (`EVERLINE_DIR` overrides the
-    /// folder) behind the retry-then-crash policy. `EVERLINE_TODAY=YYYY-MM-DD` overrides today so UI tests are
-    /// deterministic.
-    static func makeDefault() -> Notebook {
+    /// folder) behind the retry-then-crash policy, over the given model.
+    static func makeDefault(model: NoteRangeModel, clock: @escaping () -> Day) -> Notebook {
         let store: NoteStore
         do {
             let location = try NotebookDatabase.defaultLocation()
@@ -41,9 +74,6 @@ extension Notebook {
         } catch {
             fatalError("Cannot open the notebook: \(error)")
         }
-        let calendar = DayCalendar(.current)
-        let override = ProcessInfo.processInfo.environment["EVERLINE_TODAY"]
-        let today = override.flatMap { Day(iso: $0) } ?? calendar.day(of: Date())
-        return Notebook(store: store, today: today, calendar: calendar)
+        return Notebook(model: model, store: store, clock: clock)
     }
 }

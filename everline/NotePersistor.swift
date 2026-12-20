@@ -26,7 +26,7 @@ final class NotePersistor: NoteRangeObserver {
         self.model = model
         self.scheduler = scheduler
         self.timing = timing
-        lifecycle.onLeaving = { [weak self] in self?.flush() }
+        lifecycle.whenLeaving { [weak self] in self?.flush() }
     }
 
     private func load(_ first: Day, _ last: Day) {
