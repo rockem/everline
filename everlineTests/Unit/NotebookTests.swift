@@ -10,7 +10,7 @@ final class NotebookTests: XCTestCase {
     private let lifecycle = AppLifecycle(center: NotificationCenter(), workspaceCenter: NotificationCenter())
     /// The notebook owns the persistor; tests keep it alive, and keep the model they drive and read.
     private var notebook: Notebook!
-    private var model: NoteRangeModel!
+    private var model: NotesModel!
 
     override func setUp() {
         store = FakeNoteStore()
@@ -42,7 +42,7 @@ final class NotebookTests: XCTestCase {
         calendar.firstWeekday = 2
         calendar.timeZone = TimeZone(identifier: "UTC")!
         let dayCalendar = DayCalendar(calendar)
-        model = NoteRangeModel(today: today, calendar: dayCalendar)
+        model = NotesModel(today: today, calendar: dayCalendar)
         notebook = Notebook(
             model: model,
             store: store,
@@ -76,7 +76,7 @@ final class NotebookTests: XCTestCase {
 
         XCTAssertEqual(model.today, now)
         XCTAssertEqual(model.selected, now)
-        XCTAssertEqual(model.range, Day(2026, 11, 2) ... Day(2026, 11, 8))
+        XCTAssertEqual(model.revealRequests, 1)
     }
 
     func testReturningOnTheSameDayChangesNothing() {

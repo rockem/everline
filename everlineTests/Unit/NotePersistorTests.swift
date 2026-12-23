@@ -3,7 +3,7 @@ import XCTest
 
 final class NotePersistorTests: XCTestCase {
     private var store: FakeNoteStore!
-    private var model: NoteRangeModel!
+    private var model: NotesModel!
     private var persistor: NotePersistor!
     private var scheduler: ManualScheduler!
     private var lifecycle: AppLifecycle!
@@ -12,7 +12,7 @@ final class NotePersistorTests: XCTestCase {
         store = store ?? FakeNoteStore()
         scheduler = ManualScheduler()
         lifecycle = AppLifecycle(center: NotificationCenter())
-        model = NoteRangeModel(today: day("2026-10-28"), calendar: DayCalendar(makeCalendar()))
+        model = NotesModel(today: day("2026-10-28"), calendar: DayCalendar(makeCalendar()))
         persistor = NotePersistor(
             store: store,
             model: model,
@@ -85,8 +85,8 @@ final class NotePersistorTests: XCTestCase {
         model.text = "mine"
         store.failsSaves = true
 
-        model.nextRange()
-        model.previousRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
+        model.show(day("2026-10-28") ... day("2026-10-28"))
 
         XCTAssertEqual(model.text, "mine")
         store.failsSaves = false
@@ -133,7 +133,7 @@ final class NotePersistorTests: XCTestCase {
     func testUntouchedDaysAreNeverSaved() {
         model.select(day("2026-10-29"))
         model.select(day("2026-10-30"))
-        model.nextRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
 
         XCTAssertEqual(store.saves, [])
     }
@@ -143,16 +143,16 @@ final class NotePersistorTests: XCTestCase {
 
         model.select(day("2026-10-29"))
         model.select(day("2026-10-30"))
-        model.nextRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
 
         XCTAssertEqual(store.saves, [.save(day("2026-10-28"), "a")])
     }
 
-    func testRangeChangeSavesThenLoadsBeforeReturning() {
+    func testWantedRangeChangeSavesThenLoadsBeforeReturning() {
         store.notes = [day("2026-11-04"): "next week"]
         model.text = "mine"
 
-        model.nextRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
 
         XCTAssertEqual(store.calls, [
             .save(day("2026-10-28"), "mine"),
@@ -166,8 +166,8 @@ final class NotePersistorTests: XCTestCase {
     func testReturningToARangeShowsWhatWasSaved() {
         model.text = "mine"
 
-        model.nextRange()
-        model.previousRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
+        model.show(day("2026-10-28") ... day("2026-10-28"))
 
         XCTAssertEqual(model.text, "mine")
     }

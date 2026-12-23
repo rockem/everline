@@ -4,13 +4,13 @@ import SwiftUI
 /// iOS reports the scene leaving and returning to the notebook (macOS reports that itself).
 @main struct MyApp: App {
     private let notebook: Notebook
-    private let model: NoteRangeModel
+    private let model: NotesModel
 
     init() {
         Fonts.register()
         let calendar = DayCalendar.makeDefault()
         let clock = calendar.makeClock()
-        model = NoteRangeModel(today: clock(), calendar: calendar)
+        model = NotesModel(today: clock(), calendar: calendar)
         notebook = Notebook.makeDefault(model: model, clock: clock)
     }
     #if !os(macOS)

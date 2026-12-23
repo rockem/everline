@@ -23,6 +23,28 @@ public enum ArchitectureExtractor {
 private final class Declarations {
     var types: [String: TypeInfo] = [:]
     var edges: Set<Edge> = []
+    /// Owner, then property name, to the simple names of the types in the property's declared type. A body that
+    /// reaches a type only through a property (`model.select()`) still uses that type.
+    var propertyTypes: [String: [String: [String]]] = [:]
+}
+
+/// The simple names of the types written in a type annotation (`Model?`, `[Day: Notes]`, `() -> Day`).
+private final class TypeNameCollector: SyntaxVisitor {
+    private(set) var names: [String] = []
+
+    init() {
+        super.init(viewMode: .sourceAccurate)
+    }
+
+    override func visit(_ node: IdentifierTypeSyntax) -> SyntaxVisitorContinueKind {
+        names.append(node.name.text)
+        return .visitChildren
+    }
+
+    override func visit(_ node: MemberTypeSyntax) -> SyntaxVisitorContinueKind {
+        names.append(node.name.text)
+        return .visitChildren
+    }
 }
 
 private final class Walker: SyntaxVisitor {
@@ -139,6 +161,7 @@ private final class Walker: SyntaxVisitor {
             let name = binding.pattern.trimmedDescription
             let type = binding.typeAnnotation.map { ": \($0.type.trimmedDescription)" } ?? ""
             record(kind, name, "\(kind) \(name)\(type)", node.modifiers, in: node)
+            rememberType(of: binding, named: name)
         }
         return .visitChildren
     }
@@ -216,8 +239,19 @@ private final class Walker: SyntaxVisitor {
     }
 
     override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
-        reference(node.baseName.text)
+        let name = node.baseName.text
+        reference(name)
+        if bodyDepth > 0, let owner, let types = declarations.propertyTypes[owner]?[name] {
+            types.forEach(reference)
+        }
         return .visitChildren
+    }
+
+    private func rememberType(of binding: PatternBindingSyntax, named name: String) {
+        guard known == nil, bodyDepth == 0, let owner, let annotation = binding.typeAnnotation else { return }
+        let collector = TypeNameCollector()
+        collector.walk(annotation.type)
+        declarations.propertyTypes[owner, default: [:]][name, default: []] += collector.names
     }
 
     private func reference(_ simpleName: String) {

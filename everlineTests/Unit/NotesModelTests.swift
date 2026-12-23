@@ -1,7 +1,7 @@
 @testable import everline
 import XCTest
 
-final class NoteRangeModelTests: XCTestCase {
+final class NotesModelTests: XCTestCase {
     /// The model holds its observer weakly, so the test keeps it alive.
     fileprivate var observerKeeper: RecordingObserver?
 
@@ -12,8 +12,8 @@ final class NoteRangeModelTests: XCTestCase {
         XCTAssertEqual(model.text, "")
     }
 
-    fileprivate func makeModel() -> NoteRangeModel {
-        NoteRangeModel(today: day("2026-10-28"), calendar: DayCalendar(calendar))
+    fileprivate func makeModel() -> NotesModel {
+        NotesModel(today: day("2026-10-28"), calendar: DayCalendar(calendar))
     }
 
     fileprivate func day(_ iso: String) -> Day {
@@ -27,14 +27,6 @@ final class NoteRangeModelTests: XCTestCase {
         return calendar
     }()
 
-    func testWeekDaysContainSelectedDay() {
-        let model = makeModel()
-
-        XCTAssertEqual(model.weekDays.count, 7)
-        XCTAssertTrue(model.weekDays.contains(model.selected))
-        XCTAssertEqual(model.weekDays.first, day("2026-10-26"))
-    }
-
     func testEachDayKeepsItsOwnText() {
         let model = makeModel()
 
@@ -45,16 +37,6 @@ final class NoteRangeModelTests: XCTestCase {
         XCTAssertEqual(model.text, "a")
         model.select(day("2026-10-29"))
         XCTAssertEqual(model.text, "b")
-    }
-
-    func testNextRangeMovesTheRangeButNotTheSelection() {
-        let model = makeModel()
-
-        model.nextRange()
-
-        XCTAssertEqual(model.selected, day("2026-10-28"))
-        XCTAssertEqual(model.weekDays.first, day("2026-11-02"))
-        XCTAssertEqual(model.range, day("2026-11-02") ... day("2026-11-08"))
     }
 
     func testTextOfAnotherWeekIsNotLost() {
@@ -71,14 +53,14 @@ final class NoteRangeModelTests: XCTestCase {
 
 // MARK: - Observer and loading
 
-extension NoteRangeModelTests {
-    func testAttachingAnObserverReportsTheCurrentRange() {
+extension NotesModelTests {
+    func testAttachingAnObserverReportsTheSelectedDayAsWanted() {
         let model = makeModel()
         let observer = RecordingObserver()
 
         model.observer = observer
 
-        XCTAssertEqual(observer.events, [.range(day("2026-10-26"), day("2026-11-01"))])
+        XCTAssertEqual(observer.events, [.wanted(day("2026-10-28"), day("2026-10-28"))])
     }
 
     func testEditingTextTellsObserverTheDayAndText() {
@@ -99,8 +81,10 @@ extension NoteRangeModelTests {
         XCTAssertEqual(observer.events, [])
     }
 
-    func testSelectingAnotherDayInTheSameRangeReportsOnlyTheSelection() {
+    func testSelectingAnotherDayReportsTheSelection() {
         let (model, observer) = makeObservedModel()
+        model.show(day("2026-10-26") ... day("2026-11-01"))
+        observer.events = []
 
         model.select(day("2026-10-29"))
 
@@ -115,24 +99,28 @@ extension NoteRangeModelTests {
         XCTAssertEqual(observer.events, [])
     }
 
-    func testNextRangeReportsOnlyTheNewRange() {
+    func testShowingARangeReportsItOnce() {
         let (model, observer) = makeObservedModel()
 
-        model.nextRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
+        model.show(day("2026-11-02") ... day("2026-11-08"))
 
-        XCTAssertEqual(observer.events, [.range(day("2026-11-02"), day("2026-11-08"))])
+        XCTAssertEqual(observer.events, [.wanted(day("2026-11-02"), day("2026-11-08"))])
     }
 
-    func testSelectingADayInAnotherRangeReportsTheNewRange() {
+    func testSelectingADayOutsideTheWantedRangeWantsThatDay() {
         let (model, observer) = makeObservedModel()
+        model.show(day("2026-10-26") ... day("2026-11-01"))
+        observer.events = []
 
-        model.select(day("2026-10-25"))
+        model.select(day("2026-11-04"))
 
-        XCTAssertEqual(observer.events, [.selected(day("2026-10-25")), .range(day("2026-10-19"), day("2026-10-25"))])
+        XCTAssertEqual(observer.events, [.selected(day("2026-11-04")), .wanted(day("2026-11-04"), day("2026-11-04"))])
     }
 
     func testLoadNotesReplacesTheNotesOfTheRange() {
         let model = makeModel()
+        model.show(day("2026-10-26") ... day("2026-11-01"))
         model.text = "old"
 
         model.loadNotes([day("2026-10-29"): "loaded"])
@@ -171,11 +159,11 @@ extension NoteRangeModelTests {
         XCTAssertEqual(observer.events, [])
     }
 
-    func testObserverLoadingInsideRangeChangeLeavesModelConsistent() {
+    func testObserverLoadingInsideAWantedChangeLeavesModelConsistent() {
         let (model, observer) = makeObservedModel()
-        observer.onRangeChanged = { model.loadNotes([self.day("2026-11-04"): "next week"]) }
+        observer.onWantedChanged = { model.loadNotes([self.day("2026-11-04"): "next week"]) }
 
-        model.nextRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
 
         XCTAssertEqual(model.selected, day("2026-10-28"))
         model.select(day("2026-11-04"))
@@ -186,7 +174,7 @@ extension NoteRangeModelTests {
     func testSelectedDayKeepsItsTextWhileAnotherRangeIsLoaded() {
         let model = makeModel()
         model.text = "mine"
-        model.nextRange()
+        model.show(day("2026-11-02") ... day("2026-11-08"))
 
         model.loadNotes([day("2026-11-04"): "next week"])
 
@@ -207,7 +195,7 @@ extension NoteRangeModelTests {
         XCTAssertNil(weakObserver)
     }
 
-    private func makeObservedModel() -> (NoteRangeModel, RecordingObserver) {
+    private func makeObservedModel() -> (NotesModel, RecordingObserver) {
         let model = makeModel()
         let observer = RecordingObserver()
         model.observer = observer
@@ -216,7 +204,7 @@ extension NoteRangeModelTests {
         return (model, observer)
     }
 
-    func testAdvancingTodayKeepsSelectionAndRange() {
+    func testAdvancingTodayKeepsSelectionAndText() {
         let (model, observer) = makeObservedModel()
         model.text = "kept"
         observer.events = []
@@ -225,44 +213,44 @@ extension NoteRangeModelTests {
 
         XCTAssertEqual(model.today, day("2026-10-29"))
         XCTAssertEqual(model.selected, day("2026-10-28"))
-        XCTAssertEqual(model.range, day("2026-10-26") ... day("2026-11-01"))
         XCTAssertEqual(model.text, "kept")
         XCTAssertEqual(observer.events, [])
     }
 
-    func testSelectingTodaySelectsItAndShowsItsWeek() {
+    func testSelectingTodaySelectsItAndAsksToReveal() {
         let (model, observer) = makeObservedModel()
         model.select(day("2026-11-10"))
         model.advanceToday(to: day("2026-10-29"))
         observer.events = []
+        let before = model.revealRequests
 
         model.selectToday()
 
         XCTAssertEqual(model.selected, day("2026-10-29"))
-        XCTAssertEqual(model.range, day("2026-10-26") ... day("2026-11-01"))
-        XCTAssertEqual(observer.events, [.selected(day("2026-10-29")), .range(day("2026-10-26"), day("2026-11-01"))])
+        XCTAssertEqual(model.revealRequests, before + 1)
+        XCTAssertEqual(observer.events, [.selected(day("2026-10-29")), .wanted(day("2026-10-29"), day("2026-10-29"))])
     }
 
-    func testSelectingTodayBringsBackAPagedAwayWeek() {
+    func testSelectingTodayWhenSelectedStillAsksToReveal() {
         let (model, _) = makeObservedModel()
-        model.nextRange()
+        let before = model.revealRequests
 
         model.selectToday()
 
         XCTAssertEqual(model.selected, day("2026-10-28"))
-        XCTAssertEqual(model.range, day("2026-10-26") ... day("2026-11-01"))
+        XCTAssertEqual(model.revealRequests, before + 1)
     }
 }
 
 enum ObservedEvent: Equatable {
     case edited(Day, String)
     case selected(Day)
-    case range(Day, Day)
+    case wanted(Day, Day)
 }
 
-final class RecordingObserver: NoteRangeObserver {
+final class RecordingObserver: NotesObserver {
     var events: [ObservedEvent] = []
-    var onRangeChanged: () -> Void = {}
+    var onWantedChanged: () -> Void = {}
 
     func textEdited(day: Day, text: String) {
         events.append(.edited(day, text))
@@ -272,8 +260,8 @@ final class RecordingObserver: NoteRangeObserver {
         events.append(.selected(day))
     }
 
-    func rangeChanged(from first: Day, to last: Day) {
-        events.append(.range(first, last))
-        onRangeChanged()
+    func wantedRangeChanged(from first: Day, to last: Day) {
+        events.append(.wanted(first, last))
+        onWantedChanged()
     }
 }

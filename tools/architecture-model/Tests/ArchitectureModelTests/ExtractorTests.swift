@@ -113,6 +113,23 @@ final class ExtractorTests: XCTestCase {
         XCTAssertEqual(try type("Mode", in: model).members.map(\.access), ["public"])
     }
 
+    func testCallingThroughAPropertyIsAUse() {
+        let model = extract("""
+        final class Model { func go() {} }
+        final class Owner {
+            private let model: Model
+            private let spare: Model?
+            func run() { model.go() }
+        }
+        final class Idle {
+            private let model: Model
+        }
+        """)
+
+        XCTAssertTrue(model.edges.contains { $0.from == "Owner" && $0.to == "Model" && $0.kind == "uses" })
+        XCTAssertFalse(model.edges.contains { $0.from == "Idle" && $0.to == "Model" && $0.kind == "uses" })
+    }
+
     func testQualifiedTypeReferencesMakeEdges() {
         let model = extract("""
         struct Outer { struct Inner {} }

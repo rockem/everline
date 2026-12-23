@@ -35,7 +35,5 @@ buildServer.json
 .vscode/
 *.swp
 
-# Generated architecture model and page (`make architecture`, then the `architecture-page` agent); `notes.json` next to
-# them is hand-kept input and stays tracked.
-docs/architecture/model.json
-docs/architecture/index.html
+# Generated architecture model, notes and page (`make architecture`, then the `architecture-page` agent).
+docs/architecture/
