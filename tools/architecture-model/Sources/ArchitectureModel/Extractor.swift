@@ -47,6 +47,36 @@ private final class TypeNameCollector: SyntaxVisitor {
     }
 }
 
+/// The names a function, closure or accessor binds for itself (parameters, local constants and variables, pattern
+/// bindings), which hide a property of the same name inside it.
+private final class BoundNameCollector: SyntaxVisitor {
+    private(set) var names: Set<String> = []
+
+    init() {
+        super.init(viewMode: .sourceAccurate)
+    }
+
+    override func visit(_ node: FunctionParameterSyntax) -> SyntaxVisitorContinueKind {
+        names.insert((node.secondName ?? node.firstName).text)
+        return .visitChildren
+    }
+
+    override func visit(_ node: ClosureParameterSyntax) -> SyntaxVisitorContinueKind {
+        names.insert((node.secondName ?? node.firstName).text)
+        return .visitChildren
+    }
+
+    override func visit(_ node: ClosureShorthandParameterSyntax) -> SyntaxVisitorContinueKind {
+        names.insert(node.name.text)
+        return .visitChildren
+    }
+
+    override func visit(_ node: IdentifierPatternSyntax) -> SyntaxVisitorContinueKind {
+        names.insert(node.identifier.text)
+        return .visitChildren
+    }
+}
+
 private final class Walker: SyntaxVisitor {
     private let file: SourceFile
     private let converter: SourceLocationConverter
@@ -56,6 +86,8 @@ private final class Walker: SyntaxVisitor {
     /// The enclosing declarations, nil for ones that are not recorded (declared inside a body).
     private var stack: [String?] = []
     private var bodyDepth = 0
+    /// The names bound by the enclosing functions, closures and accessors, innermost last.
+    private var shadowed: [Set<String>] = []
     private var inheritanceDepth = 0
 
     init(file: SourceFile, tree: SourceFileSyntax, declarations: Declarations, known: [String: [String]]?) {
@@ -146,13 +178,25 @@ private final class Walker: SyntaxVisitor {
         let generics = node.genericParameterClause?.trimmedDescription ?? ""
         record("func", node.name.text, "func \(node.name.text)\(generics)\(node.signature.trimmedDescription)",
                node.modifiers, in: node)
+        bind(node)
         return .visitChildren
     }
+
+    override func visitPost(_: FunctionDeclSyntax) { shadowed.removeLast() }
 
     override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind {
         let optional = node.optionalMark?.text ?? ""
         record("init", "init", "init\(optional)\(node.signature.trimmedDescription)", node.modifiers, in: node)
+        bind(node)
         return .visitChildren
+    }
+
+    override func visitPost(_: InitializerDeclSyntax) { shadowed.removeLast() }
+
+    private func bind(_ node: some SyntaxProtocol) {
+        let collector = BoundNameCollector()
+        collector.walk(node)
+        shadowed.append(collector.names)
     }
 
     override func visit(_ node: VariableDeclSyntax) -> SyntaxVisitorContinueKind {
@@ -200,19 +244,27 @@ private final class Walker: SyntaxVisitor {
 
     override func visitPost(_: CodeBlockSyntax) { bodyDepth -= 1 }
 
-    override func visit(_: AccessorBlockSyntax) -> SyntaxVisitorContinueKind {
+    override func visit(_ node: AccessorBlockSyntax) -> SyntaxVisitorContinueKind {
         bodyDepth += 1
+        bind(node)
         return .visitChildren
     }
 
-    override func visitPost(_: AccessorBlockSyntax) { bodyDepth -= 1 }
+    override func visitPost(_: AccessorBlockSyntax) {
+        bodyDepth -= 1
+        shadowed.removeLast()
+    }
 
-    override func visit(_: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
+    override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
         bodyDepth += 1
+        bind(node)
         return .visitChildren
     }
 
-    override func visitPost(_: ClosureExprSyntax) { bodyDepth -= 1 }
+    override func visitPost(_: ClosureExprSyntax) {
+        bodyDepth -= 1
+        shadowed.removeLast()
+    }
 
     override func visit(_: InitializerClauseSyntax) -> SyntaxVisitorContinueKind {
         bodyDepth += 1
@@ -241,10 +293,19 @@ private final class Walker: SyntaxVisitor {
     override func visit(_ node: DeclReferenceExprSyntax) -> SyntaxVisitorContinueKind {
         let name = node.baseName.text
         reference(name)
-        if bodyDepth > 0, let owner, let types = declarations.propertyTypes[owner]?[name] {
+        if bodyDepth > 0, let owner, let types = declarations.propertyTypes[owner]?[name],
+           refersToOwnProperty(node, named: name) {
             types.forEach(reference)
         }
         return .visitChildren
+    }
+
+    /// `self.name` is the property; `other.name` is not; a bare `name` is unless something in scope binds it.
+    private func refersToOwnProperty(_ node: DeclReferenceExprSyntax, named name: String) -> Bool {
+        if let access = node.parent?.as(MemberAccessExprSyntax.self), access.declName.id == node.id {
+            return access.base?.as(DeclReferenceExprSyntax.self)?.baseName.text == "self"
+        }
+        return !shadowed.contains { $0.contains(name) }
     }
 
     private func rememberType(of binding: PatternBindingSyntax, named name: String) {

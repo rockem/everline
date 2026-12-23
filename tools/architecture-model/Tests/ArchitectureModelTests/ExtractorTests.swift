@@ -130,6 +130,28 @@ final class ExtractorTests: XCTestCase {
         XCTAssertFalse(model.edges.contains { $0.from == "Idle" && $0.to == "Model" && $0.kind == "uses" })
     }
 
+    func testOnlyTheOwnPropertyCountsAsAUse() {
+        let model = extract("""
+        struct Model { func go() {} }
+        struct Param { let model: Model? = nil; func run(model: Int) { _ = model } }
+        struct Local { let model: Model? = nil; func run() { let model = 1; _ = model } }
+        struct Closure { let model: Model? = nil; func run() { _ = [1].map { model in model } } }
+        struct Other { let model: Model? = nil; func run(other: Other) { other.model?.go() } }
+        struct SelfRef { let model: Model? = nil; func run(model: Int) { self.model?.go() } }
+        struct Bare { let model: Model? = nil; func run() { model?.go() } }
+        """)
+
+        func uses(_ owner: String) -> Bool {
+            model.edges.contains { $0.from == owner && $0.to == "Model" && $0.kind == "uses" }
+        }
+        XCTAssertFalse(uses("Param"))
+        XCTAssertFalse(uses("Local"))
+        XCTAssertFalse(uses("Closure"))
+        XCTAssertFalse(uses("Other"))
+        XCTAssertTrue(uses("SelfRef"))
+        XCTAssertTrue(uses("Bare"))
+    }
+
     func testQualifiedTypeReferencesMakeEdges() {
         let model = extract("""
         struct Outer { struct Inner {} }

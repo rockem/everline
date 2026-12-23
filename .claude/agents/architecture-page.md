@@ -34,6 +34,8 @@ the dependencies between them, and lets the reader drill down into a type's inte
    - If it does not exist, create it as described below.
    - If it exists, keep its markup, style and script and replace only the two data blocks
      (`<script type="application/json" id="model">` and `id="notes"`), so the page does not drift between runs.
+     The exception is a page that does not meet the requirements below (for example it lacks a control or the
+     two-direction highlight): update the parts that fall short once, keep the rest, and say so in the report.
 5. Check your work: the JSON in both blocks parses, and the page script passes `node --check` (extract it to a
    temporary file outside the repository first). Report what you could not check.
 6. Report in a few lines: types added, removed or changed since the last run, and any mismatch with

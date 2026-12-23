@@ -88,7 +88,9 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   text view: its own undo history while you stay on the day (lost when you leave), and focus on creation.
 - `MyApp` uses a single `Window` on macOS (no Cmd-N second window) with a hidden title bar (`ContentView` keeps a 28 pt
   band above the strip for the window buttons and ignores the top safe area) and a `WindowGroup` on iOS (`Window` is
-  unavailable there).
+  unavailable there). iOS is single-scene too, because every window would share one model: `config/Info.plist` holds the
+  scene manifest with `UIApplicationSupportsMultipleScenes` false, and the generated manifest is switched off for iOS
+  (the generated one always says true).
 - `Theme` holds the palette as light/dark dynamic colors, sampled from the issue #21 mockups. Colors for the native text
   views are platform colors (`PlatformColor`), the rest are SwiftUI `Color`s. Text that carries meaning is at least
   4.5:1 against the background; the placeholder is deliberately fainter (about 3:1).
