@@ -152,6 +152,36 @@ final class ExtractorTests: XCTestCase {
         XCTAssertTrue(uses("Bare"))
     }
 
+    func testAClosureParameterDoesNotHideThePropertyOutsideTheClosure() {
+        let model = extract("""
+        struct Model { func go() {} }
+        struct After { let model: Model? = nil; func run() { _ = [1].map { model in model }; model?.go() } }
+        struct Inside { let model: Model? = nil; func run() { _ = [1].map { model in model } } }
+        """)
+
+        func uses(_ owner: String) -> Bool {
+            model.edges.contains { $0.from == owner && $0.to == "Model" && $0.kind == "uses" }
+        }
+        XCTAssertTrue(uses("After"))
+        XCTAssertFalse(uses("Inside"))
+    }
+
+    func testSelfAndOptionalChainingReachTheOwnProperty() {
+        let model = extract("""
+        struct Model { func go() {} }
+        struct Static { static let model: Model? = nil; static func run() { Self.model?.go() } }
+        final class Weak { let model: Model? = nil; func run() { _ = { [weak self] in self?.model?.go() } } }
+        final class Forced { let model: Model? = nil; func run() { _ = { [unowned self] in self.model?.go() } } }
+        """)
+
+        func uses(_ owner: String) -> Bool {
+            model.edges.contains { $0.from == owner && $0.to == "Model" && $0.kind == "uses" }
+        }
+        XCTAssertTrue(uses("Static"))
+        XCTAssertTrue(uses("Weak"))
+        XCTAssertTrue(uses("Forced"))
+    }
+
     func testQualifiedTypeReferencesMakeEdges() {
         let model = extract("""
         struct Outer { struct Inner {} }

@@ -48,13 +48,28 @@ private final class TypeNameCollector: SyntaxVisitor {
 }
 
 /// The names a function, closure or accessor binds for itself (parameters, local constants and variables, pattern
-/// bindings), which hide a property of the same name inside it.
+/// bindings), which hide a property of the same name inside it. Nested closures, functions and accessors bind in
+/// frames of their own, so the collector does not look inside them.
 private final class BoundNameCollector: SyntaxVisitor {
     private(set) var names: Set<String> = []
+    private let root: SyntaxIdentifier
 
-    init() {
+    init(root: some SyntaxProtocol) {
+        self.root = root.id
         super.init(viewMode: .sourceAccurate)
     }
+
+    private func enter(_ node: some SyntaxProtocol) -> SyntaxVisitorContinueKind {
+        node.id == root ? .visitChildren : .skipChildren
+    }
+
+    override func visit(_ node: ClosureExprSyntax) -> SyntaxVisitorContinueKind { enter(node) }
+
+    override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind { enter(node) }
+
+    override func visit(_ node: InitializerDeclSyntax) -> SyntaxVisitorContinueKind { enter(node) }
+
+    override func visit(_ node: AccessorBlockSyntax) -> SyntaxVisitorContinueKind { enter(node) }
 
     override func visit(_ node: FunctionParameterSyntax) -> SyntaxVisitorContinueKind {
         names.insert((node.secondName ?? node.firstName).text)
@@ -194,7 +209,7 @@ private final class Walker: SyntaxVisitor {
     override func visitPost(_: InitializerDeclSyntax) { shadowed.removeLast() }
 
     private func bind(_ node: some SyntaxProtocol) {
-        let collector = BoundNameCollector()
+        let collector = BoundNameCollector(root: node)
         collector.walk(node)
         shadowed.append(collector.names)
     }
@@ -300,12 +315,28 @@ private final class Walker: SyntaxVisitor {
         return .visitChildren
     }
 
-    /// `self.name` is the property; `other.name` is not; a bare `name` is unless something in scope binds it.
+    /// `self.name`, `Self.name` and `self?.name` are the property; `other.name` is not; a bare `name` is unless
+    /// something in scope binds it.
     private func refersToOwnProperty(_ node: DeclReferenceExprSyntax, named name: String) -> Bool {
         if let access = node.parent?.as(MemberAccessExprSyntax.self), access.declName.id == node.id {
-            return access.base?.as(DeclReferenceExprSyntax.self)?.baseName.text == "self"
+            return Self.receiverName(of: access.base).map { $0 == "self" || $0 == "Self" } ?? false
         }
         return !shadowed.contains { $0.contains(name) }
+    }
+
+    /// The name a receiver expression starts from, looking through `?` and `!` (`self?`, `self!`).
+    private static func receiverName(of base: ExprSyntax?) -> String? {
+        var current = base
+        while let expression = current {
+            if let chained = expression.as(OptionalChainingExprSyntax.self) {
+                current = chained.expression
+            } else if let forced = expression.as(ForceUnwrapExprSyntax.self) {
+                current = forced.expression
+            } else {
+                return expression.as(DeclReferenceExprSyntax.self)?.baseName.text
+            }
+        }
+        return nil
     }
 
     private func rememberType(of binding: PatternBindingSyntax, named name: String) {
