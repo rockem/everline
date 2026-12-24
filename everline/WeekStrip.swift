@@ -1,21 +1,28 @@
 import SwiftUI
 
 /// The row of seven days with the previous and next week arrows. Shows which day is selected, which is today and which
-/// have a note; presses select a day or page the range. It reads the model and tells it what was pressed, and holds
-/// no state of its own.
+/// have a note; presses select a day or page the week. It shows the week its view model holds, reads the rest from the
+/// shared model, and tells them what was pressed.
 struct WeekStrip: View {
-    let model: NoteRangeModel
+    let notes: NotesModel
+    @State private var viewModel: WeekStripViewModel
     @ScaledMetric(relativeTo: .title3) private var rowHeight: CGFloat = 72
     @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 11
     @ScaledMetric(relativeTo: .title3) private var numberSize: CGFloat = 20
 
+    /// A view model can be handed in (tests do, to look at it afterwards); the page lets the strip make its own.
+    init(notes: NotesModel, viewModel: WeekStripViewModel? = nil) {
+        self.notes = notes
+        _viewModel = State(initialValue: viewModel ?? WeekStripViewModel(notes: notes))
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            arrow("chevron.left", label: "Previous week", id: "previous-week", action: model.previousRange)
-            ForEach(model.weekDays) { day in
+            arrow("chevron.left", label: "Previous week", id: "previous-week", action: viewModel.previousRange)
+            ForEach(viewModel.weekDays) { day in
                 dayButton(day)
             }
-            arrow("chevron.right", label: "Next week", id: "next-week", action: model.nextRange)
+            arrow("chevron.right", label: "Next week", id: "next-week", action: viewModel.nextRange)
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 12)
@@ -24,6 +31,9 @@ struct WeekStrip: View {
         .overlay(alignment: .bottom) {
             Theme.divider.frame(height: 1)
         }
+        .onAppear { viewModel.show() }
+        .onChange(of: notes.selected) { viewModel.followSelection() }
+        .onChange(of: notes.revealRequests) { viewModel.followSelection() }
     }
 
     private func arrow(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
@@ -40,12 +50,12 @@ struct WeekStrip: View {
     }
 
     private func dayButton(_ day: Day) -> some View {
-        let date = model.calendar.date(of: day)
-        let style = model.calendar.formatStyle()
-        let isSelected = day == model.selected
-        let isToday = day == model.today
+        let date = notes.calendar.date(of: day)
+        let style = notes.calendar.formatStyle()
+        let isSelected = day == notes.selected
+        let isToday = day == notes.today
         let color = textColor(isSelected: isSelected, isToday: isToday)
-        return Button { model.select(day) } label: {
+        return Button { viewModel.select(day) } label: {
             VStack(spacing: 2) {
                 Text(isToday ? "Today" : date.formatted(style.weekday(.abbreviated)))
                     .font(Fonts.ui(labelSize, .semibold))
@@ -53,7 +63,7 @@ struct WeekStrip: View {
                     .tracking(1.4)
                 Text(date, format: style.day())
                     .font(Fonts.ui(numberSize, isToday || isSelected ? .semibold : .medium))
-                noteDot(model.hasNote(on: day))
+                noteDot(notes.hasNote(on: day))
             }
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, minHeight: 44)
@@ -67,7 +77,7 @@ struct WeekStrip: View {
             .contentShape(Rectangle())
         }
         .accessibilityLabel(date.formatted(style.weekday(.wide).day()) + (isToday ? ", today" : "")
-            + (model.hasNote(on: day) ? ", has a note" : ""))
+            + (notes.hasNote(on: day) ? ", has a note" : ""))
         .accessibilityIdentifier("day-\(day.id)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

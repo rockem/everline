@@ -34,6 +34,8 @@ the dependencies between them, and lets the reader drill down into a type's inte
    - If it does not exist, create it as described below.
    - If it exists, keep its markup, style and script and replace only the two data blocks
      (`<script type="application/json" id="model">` and `id="notes"`), so the page does not drift between runs.
+     The exception is a page that does not meet the requirements below (for example it lacks a control or the
+     two-direction highlight): update the parts that fall short once, keep the rest, and say so in the report.
 5. Check your work: the JSON in both blocks parses, and the page script passes `node --check` (extract it to a
    temporary file outside the repository first). Report what you could not check.
 6. Report in a few lines: types added, removed or changed since the last run, and any mismatch with
@@ -52,7 +54,9 @@ model and notes are embedded as JSON in the two script blocks above (a file open
   for every app protocol it conforms to that is in use, meaning some type has a `signature` or `uses` edge to it. A
   dependency on a protocol is drawn dashed to each type implementing it, labeled "via X" in the panel.
 - **Controls.** A search box, a toggle per edge kind (`signature`, `uses`) and per layer, and a button that resets
-  the view. Hovering a type highlights its direct dependencies and dependents and dims the rest.
+  the view. Hovering a type highlights its direct dependencies and dependents and dims the rest. The two directions
+  look different (dependencies in the accent color, dependents in a second color, each with an arrowhead of its own
+  color, and the key says which is which), so an arrow between two types is never ambiguous.
 - **Drill-down.** Clicking a type opens a side panel (a bottom sheet on a narrow screen) with: name, kind, access,
   file and line, the purpose and the doc comment, the used protocols it implements (each expandable to its purpose and members),
   its other conformances, then its members grouped as properties,

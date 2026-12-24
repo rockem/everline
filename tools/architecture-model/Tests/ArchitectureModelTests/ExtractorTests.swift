@@ -113,6 +113,75 @@ final class ExtractorTests: XCTestCase {
         XCTAssertEqual(try type("Mode", in: model).members.map(\.access), ["public"])
     }
 
+    func testCallingThroughAPropertyIsAUse() {
+        let model = extract("""
+        final class Model { func go() {} }
+        final class Owner {
+            private let model: Model
+            private let spare: Model?
+            func run() { model.go() }
+        }
+        final class Idle {
+            private let model: Model
+        }
+        """)
+
+        XCTAssertTrue(model.edges.contains { $0.from == "Owner" && $0.to == "Model" && $0.kind == "uses" })
+        XCTAssertFalse(model.edges.contains { $0.from == "Idle" && $0.to == "Model" && $0.kind == "uses" })
+    }
+
+    func testOnlyTheOwnPropertyCountsAsAUse() {
+        let model = extract("""
+        struct Model { func go() {} }
+        struct Param { let model: Model? = nil; func run(model: Int) { _ = model } }
+        struct Local { let model: Model? = nil; func run() { let model = 1; _ = model } }
+        struct Closure { let model: Model? = nil; func run() { _ = [1].map { model in model } } }
+        struct Other { let model: Model? = nil; func run(other: Other) { other.model?.go() } }
+        struct SelfRef { let model: Model? = nil; func run(model: Int) { self.model?.go() } }
+        struct Bare { let model: Model? = nil; func run() { model?.go() } }
+        """)
+
+        func uses(_ owner: String) -> Bool {
+            model.edges.contains { $0.from == owner && $0.to == "Model" && $0.kind == "uses" }
+        }
+        XCTAssertFalse(uses("Param"))
+        XCTAssertFalse(uses("Local"))
+        XCTAssertFalse(uses("Closure"))
+        XCTAssertFalse(uses("Other"))
+        XCTAssertTrue(uses("SelfRef"))
+        XCTAssertTrue(uses("Bare"))
+    }
+
+    func testAClosureParameterDoesNotHideThePropertyOutsideTheClosure() {
+        let model = extract("""
+        struct Model { func go() {} }
+        struct After { let model: Model? = nil; func run() { _ = [1].map { model in model }; model?.go() } }
+        struct Inside { let model: Model? = nil; func run() { _ = [1].map { model in model } } }
+        """)
+
+        func uses(_ owner: String) -> Bool {
+            model.edges.contains { $0.from == owner && $0.to == "Model" && $0.kind == "uses" }
+        }
+        XCTAssertTrue(uses("After"))
+        XCTAssertFalse(uses("Inside"))
+    }
+
+    func testSelfAndOptionalChainingReachTheOwnProperty() {
+        let model = extract("""
+        struct Model { func go() {} }
+        struct Static { static let model: Model? = nil; static func run() { Self.model?.go() } }
+        final class Weak { let model: Model? = nil; func run() { _ = { [weak self] in self?.model?.go() } } }
+        final class Forced { let model: Model? = nil; func run() { _ = { [unowned self] in self.model?.go() } } }
+        """)
+
+        func uses(_ owner: String) -> Bool {
+            model.edges.contains { $0.from == owner && $0.to == "Model" && $0.kind == "uses" }
+        }
+        XCTAssertTrue(uses("Static"))
+        XCTAssertTrue(uses("Weak"))
+        XCTAssertTrue(uses("Forced"))
+    }
+
     func testQualifiedTypeReferencesMakeEdges() {
         let model = extract("""
         struct Outer { struct Inner {} }

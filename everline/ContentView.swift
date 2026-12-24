@@ -3,15 +3,15 @@ import SwiftUI
 /// The page: the week strip above one centered column with the selected day's title and its note editor. It lays the
 /// pieces out and connects the editor to the model's text; what happens to the text is the model's business.
 struct ContentView: View {
-    @State private var model: NoteRangeModel
+    @State private var model: NotesModel
 
-    init(model: NoteRangeModel) {
+    init(model: NotesModel) {
         _model = State(initialValue: model)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            WeekStrip(model: model)
+            WeekStrip(notes: model)
                 .padding(.top, Self.windowButtonsBand)
             VStack(alignment: .leading, spacing: 32) {
                 PageHeader(day: model.selected, calendar: model.calendar)
@@ -46,5 +46,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(model: NoteRangeModel(today: Day(2026, 10, 28), calendar: DayCalendar(.current)))
+    ContentView(model: NotesModel(today: Day(2026, 10, 28), calendar: DayCalendar(.current)))
 }

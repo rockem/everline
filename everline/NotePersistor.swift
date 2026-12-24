@@ -5,9 +5,9 @@ import Foundation
 /// is leaving, and loads the notes of a range when the model enters it (attaching to the model included). How a
 /// failing store is handled is the store's business (see `RetryingNoteStore`), but an edit whose save failed is never
 /// dropped: it stays unsaved, is tried again after the next pause, and shows through every load until it is saved.
-final class NotePersistor: NoteRangeObserver {
+final class NotePersistor: NotesObserver {
     private let store: NoteStore
-    private weak var model: NoteRangeModel?
+    private weak var model: NotesModel?
     private var unsaved: [Day: String] = [:]
     private let scheduler: Scheduler
     private let timing: AutosaveTiming
@@ -17,7 +17,7 @@ final class NotePersistor: NoteRangeObserver {
 
     init(
         store: NoteStore,
-        model: NoteRangeModel,
+        model: NotesModel,
         scheduler: Scheduler = MainQueueScheduler(),
         lifecycle: AppLifecycle = AppLifecycle(),
         timing: AutosaveTiming = .standard
@@ -58,9 +58,9 @@ final class NotePersistor: NoteRangeObserver {
         }
     }
 
-    /// The range can move without the selection, so unsaved edits are written before loading: the selected day may
-    /// be inside the new range, and the store must hold its latest text.
-    func rangeChanged(from first: Day, to last: Day) {
+    /// The wanted range can move without the selection, so unsaved edits are written before loading: the selected day
+    /// may be inside the new range, and the store must hold its latest text.
+    func wantedRangeChanged(from first: Day, to last: Day) {
         flush()
         load(first, last)
     }

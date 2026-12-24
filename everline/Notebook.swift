@@ -3,7 +3,7 @@ import Foundation
 /// The composition root: the persistor that keeps a model in step with a store, and the lifetime of both (the model
 /// only holds its observer weakly). The model is made by the caller, which also hands it to the views.
 final class Notebook {
-    private let model: NoteRangeModel
+    private let model: NotesModel
     private let lifecycle: AppLifecycle
     private let persistor: NotePersistor
     private let clock: () -> Day
@@ -12,7 +12,7 @@ final class Notebook {
     private var leftOn: Day?
 
     init(
-        model: NoteRangeModel,
+        model: NotesModel,
         store: NoteStore,
         clock: @escaping () -> Day,
         scheduler: Scheduler = MainQueueScheduler(),
@@ -66,7 +66,7 @@ final class Notebook {
 extension Notebook {
     /// The real notebook: the SQLite file from `NotebookDatabase.defaultLocation()` (`EVERLINE_DIR` overrides the
     /// folder) behind the retry-then-crash policy, over the given model.
-    static func makeDefault(model: NoteRangeModel, clock: @escaping () -> Day) -> Notebook {
+    static func makeDefault(model: NotesModel, clock: @escaping () -> Day) -> Notebook {
         let store: NoteStore
         do {
             let location = try NotebookDatabase.defaultLocation()

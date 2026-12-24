@@ -5,13 +5,15 @@ import XCTest
 
 @MainActor
 final class WeekStripTests: XCTestCase {
-    private var model: NoteRangeModel!
+    private var model: NotesModel!
+    private var viewModel: WeekStripViewModel!
 
     override func setUp() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        model = NoteRangeModel(today: Day(2026, 10, 28), calendar: DayCalendar(calendar))
+        model = NotesModel(today: Day(2026, 10, 28), calendar: DayCalendar(calendar))
+        viewModel = WeekStripViewModel(notes: model)
     }
 
     func testShowsSevenDaysStartingOnMonday() throws {
@@ -21,7 +23,7 @@ final class WeekStripTests: XCTestCase {
     }
 
     private func dayIds() throws -> [String] {
-        try WeekStrip(model: model).inspect().findAll(ViewType.Button.self)
+        try WeekStrip(notes: model, viewModel: viewModel).inspect().findAll(ViewType.Button.self)
             .map { try $0.accessibilityIdentifier() }
             .filter { $0.hasPrefix("day-") }
     }
@@ -37,7 +39,8 @@ final class WeekStripTests: XCTestCase {
     }
 
     private func button(_ identifier: String) throws -> InspectableView<ViewType.Button> {
-        try WeekStrip(model: model).inspect().find(viewWithAccessibilityIdentifier: identifier).button()
+        try WeekStrip(notes: model, viewModel: viewModel).inspect()
+            .find(viewWithAccessibilityIdentifier: identifier).button()
     }
 
     func testTodayLabelFollowsTheDate() throws {

@@ -6,13 +6,13 @@ import XCTest
 @MainActor
 final class ContentViewTests: XCTestCase {
     private var hosted: HostedView<ContentView>!
-    private var model: NoteRangeModel!
+    private var model: NotesModel!
 
     override func setUp() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.firstWeekday = 2
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        model = NoteRangeModel(today: Day(2026, 10, 28), calendar: DayCalendar(calendar))
+        model = NotesModel(today: Day(2026, 10, 28), calendar: DayCalendar(calendar))
         hosted = HostedView(ContentView(model: model), size: CGSize(width: 700, height: 500))
         hosted.settle()
     }
