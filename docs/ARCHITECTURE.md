@@ -233,6 +233,12 @@ text views apply. The screen is a week strip above one centered column holding `
 and the editor, which draws its own empty-page placeholder so it lines up with the real text. Interface text scales with
 Dynamic Type, and controls keep a 44 pt minimum hit area.
 
+Markdown is styled in place: the note stays plain text and only its attributes change. After every edit, undo included,
+the text storage reports the edited range and `MarkdownStyler` restyles just those lines: it resets them to the base
+typography, asks `MarkdownScanner` (a pure function from a line to styled ranges) what is in them, and applies the
+attributes `NoteTypography` has for each style. Text an input method is still composing is left alone until it is
+committed.
+
 ## Day and calendar
 
 `Day` is a time-zone-independent year, month and day, pure data. `DayCalendar` wraps a `Calendar` and does all day

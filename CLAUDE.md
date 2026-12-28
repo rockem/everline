@@ -86,6 +86,11 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   the text storage, and each editor has its own `UndoManager` because the window's shared one would hold actions
   for text views that were already replaced. `ContentView` puts `.id(model.selected)` on it, so each day gets a fresh
   text view: its own undo history while you stay on the day (lost when you leave), and focus on creation.
+- Markdown styling changes attributes only, never the text. `MarkdownScanner` is pure (one line in, non-overlapping
+  UTF-16 spans out) and `MarkdownStyler` resets and restyles whole lines of a text storage. Both text views call it from
+  the storage delegate's `didProcessEditing`: doing it in `willProcessEditing` widens the edited range and makes the
+  caret jump, and doing it after the fact is why the styler calls `fixAttributes` itself (fallback fonts, emoji). Marked
+  (IME) text is not styled until it is committed.
 - `MyApp` uses a single `Window` on macOS (no Cmd-N second window) with a hidden title bar (`ContentView` keeps a 28 pt
   band above the strip for the window buttons and ignores the top safe area) and a `WindowGroup` on iOS (`Window` is
   unavailable there). iOS is single-scene too, because every window would share one model: `config/Info.plist` holds the
@@ -93,13 +98,13 @@ The big picture (components, flows, diagrams) is in `docs/ARCHITECTURE.md`; upda
   (the generated one always says true).
 - `Theme` holds the palette as light/dark dynamic colors, sampled from the issue #21 mockups. Colors for the native text
   views are platform colors (`PlatformColor`), the rest are SwiftUI `Color`s. Text that carries meaning is at least
-  4.5:1 against the background; the placeholder is deliberately fainter (about 3:1).
-- Fonts are bundled in `everline/Fonts/` (Manrope for the interface, IBM Plex Mono for notes, both OFL with their
-  licenses next to them) and registered in `Fonts.register()` at launch, the same way on both platforms. UI sizes are
-  `@ScaledMetric` values through `Fonts.ui(_:_:)` (a fixed-size font, so a size is never scaled twice), so they follow
-  Dynamic Type. `NoteTypography` holds the note text numbers (16 pt, line height 1.8, letter spacing -0.01 em, the
-  placeholder text) and the platform attributes
-  both text views apply to all text and to the typing attributes.
+  4.5:1 against the background; the placeholder (about 3:1) and the markdown marks (about 2.4:1 in
+  light mode, 3.8:1 in dark) are deliberately fainter.
+- Fonts are bundled in `everline/Fonts/` (Manrope for the interface, IBM Plex Mono Regular and SemiBold for notes, both
+  OFL with their licenses next to them) and registered in `Fonts.register()` at launch, the same way on both platforms.
+  UI sizes are `@ScaledMetric` values through `Fonts.ui(_:_:)` (a fixed-size font, so a size is never scaled twice), so
+  they follow Dynamic Type. `NoteTypography` holds the note text numbers (16 pt, line height 1.8, letter spacing -0.01
+  em, the placeholder text) and the platform attributes both text views apply to all text and to the typing attributes.
 - `PageHeader` shows the selected day as a large title; the header and the editor share one centered column (680 pt at
   most). The text view draws the empty-page placeholder itself (a label on iOS), so it lines up with the real text. Note
   text is centered in its 1.8 line height with `baselineOffset`, and the caret is cut down to the font height

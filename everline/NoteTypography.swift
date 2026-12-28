@@ -1,9 +1,10 @@
 import Foundation
 
-/// How note text looks: IBM Plex Mono Regular, 16 pt, line height 1.8, letter spacing -0.01 em. Bold lines will be
-/// weight 600 once markdown styling arrives.
+/// How note text looks: IBM Plex Mono Regular, 16 pt, line height 1.8, letter spacing -0.01 em. Bold is weight 600 at
+/// the same size, so every line has the same height.
 enum NoteTypography {
     static let fontName = "IBMPlexMono-Regular"
+    static let boldFontName = "IBMPlexMono-SemiBold"
     static let size: CGFloat = 16
     static let lineHeightMultiple: CGFloat = 1.8
     static let letterSpacingEm: CGFloat = -0.01
@@ -14,6 +15,14 @@ enum NoteTypography {
     static func halfLeading(fontHeight: CGFloat, fontSize: CGFloat) -> CGFloat {
         (fontSize * lineHeightMultiple - fontHeight) / 2
     }
+
+    /// What a markdown style changes in the base attributes.
+    static func attributes(for style: MarkdownStyle) -> [NSAttributedString.Key: Any] {
+        var attributes: [NSAttributedString.Key: Any] = [:]
+        if style.contains(.bold) { attributes[.font] = boldFont }
+        if style.contains(.marker) { attributes[.foregroundColor] = Theme.noteMarker }
+        return attributes
+    }
 }
 
 #if os(macOS)
@@ -22,6 +31,10 @@ enum NoteTypography {
     extension NoteTypography {
         static var font: NSFont {
             NSFont(name: fontName, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+        }
+
+        static var boldFont: NSFont {
+            NSFont(name: boldFontName, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .semibold)
         }
 
         /// The attributes every character of a note carries, typed or loaded.
@@ -53,6 +66,12 @@ enum NoteTypography {
         /// Scales with Dynamic Type, relative to body.
         static var font: UIFont {
             let base = UIFont(name: fontName, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+            return UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
+        }
+
+        /// Scales like `font`.
+        static var boldFont: UIFont {
+            let base = UIFont(name: boldFontName, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .semibold)
             return UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
         }
 

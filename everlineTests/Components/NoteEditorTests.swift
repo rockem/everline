@@ -4,44 +4,13 @@ import SwiftUI
 import XCTest
 
 @MainActor
-final class NoteEditorTests: XCTestCase {
-    private final class Box {
-        var text: String
-
-        init(_ text: String) {
-            self.text = text
-        }
-
-        var binding: Binding<String> {
-            Binding(get: { self.text }, set: { self.text = $0 })
-        }
-    }
-
-    private let box = Box("")
-    private var hosted: HostedView<NoteEditor>!
-
-    override func tearDown() {
-        hosted?.close()
-        hosted = nil
-    }
-
+final class NoteEditorTests: NoteEditorTestCase {
     func testTypingUpdatesBinding() {
         let textView = host()
 
         type("Hello Everline", into: textView)
 
         XCTAssertEqual(box.text, "Hello Everline")
-    }
-
-    private func host() -> NSTextView {
-        hosted = HostedView(NoteEditor(text: box.binding))
-        hosted.settle()
-        return hosted.find(NSTextView.self)!
-    }
-
-    private func type(_ text: String, into textView: NSTextView) {
-        textView.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
-        hosted.settle()
     }
 
     func testUndoRemovesTypedText() {

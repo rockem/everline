@@ -19,6 +19,8 @@ enum Theme {
     static let noteDot = Color(light: 0xAE6447, dark: 0xD89679)
     /// For the native text views, which need platform colors (they stay dynamic with the appearance).
     static let noteText = PlatformColor.dynamic(light: 0x44403C, dark: 0xE7E5E4)
+    /// Markdown syntax: deliberately faint in both modes, in light mode even fainter than the placeholder.
+    static let noteMarker = PlatformColor.dynamic(light: 0xA8A39E, dark: 0x787370)
     static let placeholder = PlatformColor.dynamic(light: 0x948F8A, dark: 0x6B6662)
 }
 

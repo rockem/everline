@@ -87,6 +87,7 @@ import SwiftUI
 
         fileprivate func setupEditorView(_ textView: NSTextView, _ context: NoteEditor.Context) {
             textView.delegate = context.coordinator
+            context.coordinator.textView = textView
             textView.drawsBackground = false
             textView.string = text
             // Storage-level observation also sees undo and redo, which never call textDidChange.
@@ -107,8 +108,8 @@ import SwiftUI
             textView.font = NoteTypography.font
             textView.typingAttributes = attributes
             textView.defaultParagraphStyle = attributes[.paragraphStyle] as? NSParagraphStyle
-            textView.textStorage?.setAttributes(attributes, range: NSRange(location: 0,
-                                                                          length: textView.textStorage?.length ?? 0))
+            guard let storage = textView.textStorage else { return }
+            MarkdownStyler.style(storage, linesIn: NSRange(location: 0, length: storage.length))
         }
 
         func updateNSView(_ nsView: NSScrollView, context: Context) {
@@ -121,6 +122,7 @@ import SwiftUI
         /// Carries edits from the text storage to the binding and supplies the editor's own undo manager.
         final class Coordinator: NSObject, NSTextStorageDelegate, NSTextViewDelegate {
             var text: Binding<String>
+            weak var textView: NSTextView?
             /// Per-editor undo history. The window's shared manager would keep actions targeting a text view that
             /// was already replaced (a new one is created per day), and undoing them crashes.
             private let editorUndoManager = UndoManager()
@@ -134,8 +136,12 @@ import SwiftUI
             }
 
             func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorageEditActions,
-                             range _: NSRange, changeInLength _: Int) {
-                guard editedMask.contains(.editedCharacters), text.wrappedValue != textStorage.string else { return }
+                             range editedRange: NSRange, changeInLength _: Int) {
+                guard editedMask.contains(.editedCharacters) else { return }
+                if textView?.hasMarkedText() != true {
+                    MarkdownStyler.style(textStorage, linesIn: editedRange)
+                }
+                guard text.wrappedValue != textStorage.string else { return }
                 text.wrappedValue = textStorage.string
             }
         }
@@ -144,9 +150,12 @@ import SwiftUI
     import UIKit
 
     /// The note's text view: takes keyboard focus as soon as it is attached to a window (whenever SwiftUI does that),
-    /// carries the note typography (also after a Dynamic Type change) and shows the placeholder while empty.
-    final class NoteTextView: UITextView {
+    /// carries the note typography (also after a Dynamic Type change), restyles the lines of every edit and shows the
+    /// placeholder while empty.
+    final class NoteTextView: UITextView, NSTextStorageDelegate {
         private let placeholderLabel = UILabel()
+        /// What was left unstyled because an input method was still composing it.
+        private var unstyledComposition: NSRange?
 
         var isShowingPlaceholder: Bool {
             !placeholderLabel.isHidden
@@ -164,6 +173,7 @@ import SwiftUI
             placeholderLabel.numberOfLines = 0
             placeholderLabel.accessibilityElementsHidden = true
             addSubview(placeholderLabel)
+            textStorage.delegate = self
             applyTypography()
             NotificationCenter.default.addObserver(self, selector: #selector(contentChanged),
                                                    name: UITextView.textDidChangeNotification, object: self)
@@ -199,15 +209,40 @@ import SwiftUI
             placeholderLabel.frame = CGRect(x: 0, y: 0, width: bounds.width, height: size.height)
         }
 
+        func textStorage(_ textStorage: NSTextStorage, didProcessEditing editedMask: NSTextStorage.EditActions,
+                         range editedRange: NSRange, changeInLength _: Int) {
+            guard editedMask.contains(.editedCharacters) else { return }
+            guard markedTextRange == nil else {
+                unstyledComposition = unstyledComposition.map { NSUnionRange($0, editedRange) } ?? editedRange
+                return
+            }
+            MarkdownStyler.style(textStorage, linesIn: editedRange)
+        }
+
+        override func unmarkText() {
+            super.unmarkText()
+            styleEndedComposition()
+        }
+
+        /// The last edit of a composition may arrive while its text still counts as marked, so its lines are styled
+        /// here. The caret may have moved on and the text may have become shorter by then.
+        private func styleEndedComposition() {
+            guard let range = unstyledComposition, markedTextRange == nil else { return }
+            unstyledComposition = nil
+            let start = min(range.location, textStorage.length)
+            let end = min(NSMaxRange(range), textStorage.length)
+            MarkdownStyler.style(textStorage, linesIn: NSRange(location: start, length: end - start))
+        }
+
         @objc private func contentChanged() {
             placeholderLabel.isHidden = !text.isEmpty
+            styleEndedComposition()
         }
 
         /// Gives all text, and whatever is typed next, the note typography.
         func applyTypography() {
-            let attributes = NoteTypography.attributes()
-            typingAttributes = attributes
-            textStorage.setAttributes(attributes, range: NSRange(location: 0, length: textStorage.length))
+            typingAttributes = NoteTypography.attributes()
+            MarkdownStyler.style(textStorage, linesIn: NSRange(location: 0, length: textStorage.length))
             placeholderLabel.attributedText = NSAttributedString(
                 string: NoteTypography.placeholder,
                 attributes: NoteTypography.attributes(color: Theme.placeholder)

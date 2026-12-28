@@ -8,7 +8,8 @@ final class FontsTests: XCTestCase {
     }
 
     func testTheBundledFontsLoad() {
-        for name in ["Manrope-Regular", "Manrope-Medium", "Manrope-SemiBold", NoteTypography.fontName] {
+        for name in ["Manrope-Regular", "Manrope-Medium", "Manrope-SemiBold", NoteTypography.fontName,
+                     "IBMPlexMono-SemiBold"] {
             XCTAssertNotNil(NSFont(name: name, size: 16), "\(name) is not available")
         }
     }
