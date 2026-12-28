@@ -97,6 +97,7 @@ import SwiftUI
             textView.allowsUndo = true
             textView.textContainer?.lineFragmentPadding = 0
             textView.insertionPointColor = Theme.noteText
+            textView.selectedTextAttributes = [.backgroundColor: Theme.noteSelection]
             textView.setAccessibilityPlaceholderValue(NoteTypography.placeholder)
             textView.setAccessibilityIdentifier("note-editor")
             applyTypography(to: textView)

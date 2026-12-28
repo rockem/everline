@@ -73,6 +73,12 @@ final class NoteEditorTests: NoteEditorTestCase {
         XCTAssertEqual(attributes[.kern] as? CGFloat ?? 0, -0.16, accuracy: 0.001, file: file, line: line)
     }
 
+    func testSelectionHasThePaletteColor() {
+        let textView = host()
+
+        XCTAssertEqual(textView.selectedTextAttributes[.backgroundColor] as? NSColor, Theme.noteSelection)
+    }
+
     func testSelectionBandCoversTheFullHeightOfTheSelectedLines() throws {
         box.text = (1 ... 10).map { "line \($0)" }.joined(separator: "\n")
         let textView = try XCTUnwrap(host() as? NoteTextView)

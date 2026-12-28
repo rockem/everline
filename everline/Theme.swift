@@ -21,6 +21,10 @@ enum Theme {
     static let noteText = PlatformColor.dynamic(light: 0x44403C, dark: 0xE7E5E4)
     /// Markdown syntax: deliberately faint in both modes, in light mode even fainter than the placeholder.
     static let noteMarker = PlatformColor.dynamic(light: 0xA8A39E, dark: 0x787370)
+    /// `selectedText` for the native text views.
+    static let noteCode = PlatformColor.dynamic(light: 0x9E563C, dark: 0xE4A78D)
+    /// Behind selected note text: a stronger `selectedPill`, so it shows against the background.
+    static let noteSelection = PlatformColor.dynamic(light: 0xEFDDD4, dark: 0x5A4035)
     static let placeholder = PlatformColor.dynamic(light: 0x948F8A, dark: 0x6B6662)
 }
 

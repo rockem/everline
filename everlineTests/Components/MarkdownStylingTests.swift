@@ -9,16 +9,18 @@ final class MarkdownStylingTests: NoteEditorTestCase {
         box.text = "intro\n# Plan\nplain"
         let textView = host()
 
-        assertLook(of: textView, at: 0, "IBMPlexMono-Regular", Theme.noteText)
-        assertLook(of: textView, at: 6, "IBMPlexMono-SemiBold", Theme.noteMarker)
-        assertLook(of: textView, at: 8, "IBMPlexMono-SemiBold", Theme.noteText)
-        assertLook(of: textView, at: 13, "IBMPlexMono-Regular", Theme.noteText)
+        assertLook(of: textView, at: 0, [], Theme.noteText)
+        assertLook(of: textView, at: 6, .bold, Theme.noteMarker)
+        assertLook(of: textView, at: 8, .bold, Theme.noteText)
+        assertLook(of: textView, at: 13, [], Theme.noteText)
     }
 
-    private func assertLook(of textView: NSTextView, at index: Int, _ fontName: String, _ color: NSColor,
-                            file: StaticString = #filePath, line: UInt = #line) {
+    /// Checks for bold and italic, not for a font name, so the note font can change.
+    private func assertLook(of textView: NSTextView, at index: Int, _ traits: NSFontDescriptor.SymbolicTraits,
+                            _ color: NSColor, file: StaticString = #filePath, line: UInt = #line) {
         let attributes = textView.textStorage?.attributes(at: index, effectiveRange: nil) ?? [:]
-        XCTAssertEqual((attributes[.font] as? NSFont)?.fontName, fontName, file: file, line: line)
+        let found = (attributes[.font] as? NSFont)?.fontDescriptor.symbolicTraits
+        XCTAssertEqual(found?.intersection([.bold, .italic]), traits, file: file, line: line)
         XCTAssertEqual(attributes[.foregroundColor] as? NSColor, color, file: file, line: line)
     }
 
@@ -27,7 +29,7 @@ final class MarkdownStylingTests: NoteEditorTestCase {
 
         type("# Plan", into: textView)
 
-        assertLook(of: textView, at: 2, "IBMPlexMono-SemiBold", Theme.noteText)
+        assertLook(of: textView, at: 2, .bold, Theme.noteText)
         XCTAssertEqual(box.text, "# Plan")
     }
 
@@ -38,8 +40,8 @@ final class MarkdownStylingTests: NoteEditorTestCase {
 
         type("\n", into: textView)
 
-        assertLook(of: textView, at: 2, "IBMPlexMono-SemiBold", Theme.noteText)
-        assertLook(of: textView, at: 8, "IBMPlexMono-Regular", Theme.noteText)
+        assertLook(of: textView, at: 2, .bold, Theme.noteText)
+        assertLook(of: textView, at: 8, [], Theme.noteText)
     }
 
     func testCaretStaysWhereTheEditLeftIt() {
@@ -63,12 +65,12 @@ final class MarkdownStylingTests: NoteEditorTestCase {
 
     func testCompositionIsStyledOnlyWhenCommitted() {
         let textView = compose("# に")
-        assertLook(of: textView, at: 0, "IBMPlexMono-Regular", Theme.noteText)
+        assertLook(of: textView, at: 0, [], Theme.noteText)
 
         type("# 日", into: textView)
 
         XCTAssertEqual(box.text, "# 日")
-        assertLook(of: textView, at: 0, "IBMPlexMono-SemiBold", Theme.noteMarker)
+        assertLook(of: textView, at: 0, .bold, Theme.noteMarker)
     }
 
     /// An editor with `text` still being composed by an input method.
@@ -78,5 +80,27 @@ final class MarkdownStylingTests: NoteEditorTestCase {
                                replacementRange: NSRange(location: NSNotFound, length: 0))
         XCTAssertTrue(textView.hasMarkedText())
         return textView
+    }
+
+    func testCodeHasTheAccentColor() {
+        box.text = "`ls`"
+        let textView = host()
+
+        assertLook(of: textView, at: 0, [], Theme.noteMarker)
+        assertLook(of: textView, at: 1, [], Theme.noteCode)
+    }
+
+    func testItalicFont() {
+        box.text = "*very*"
+        let textView = host()
+
+        assertLook(of: textView, at: 1, .italic, Theme.noteText)
+    }
+
+    func testBoldItalicFont() {
+        box.text = "***now***"
+        let textView = host()
+
+        assertLook(of: textView, at: 3, [.bold, .italic], Theme.noteText)
     }
 }
