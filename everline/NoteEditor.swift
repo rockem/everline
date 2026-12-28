@@ -155,7 +155,7 @@ import SwiftUI
     /// placeholder while empty.
     final class NoteTextView: UITextView, NSTextStorageDelegate {
         private let placeholderLabel = UILabel()
-        /// What was left unstyled because an input method was still composing it.
+        /// What was left unstyled because an input method was still composing.
         private var unstyledComposition: NSRange?
 
         var isShowingPlaceholder: Bool {
@@ -243,7 +243,12 @@ import SwiftUI
         /// Gives all text, and whatever is typed next, the note typography.
         func applyTypography() {
             typingAttributes = NoteTypography.attributes()
-            MarkdownStyler.style(textStorage, linesIn: NSRange(location: 0, length: textStorage.length))
+            if markedTextRange == nil {
+                MarkdownStyler.style(textStorage, linesIn: NSRange(location: 0, length: textStorage.length))
+            } else {
+                // Everything, however long the text is when the composition ends.
+                unstyledComposition = NSRange(location: 0, length: .max)
+            }
             placeholderLabel.attributedText = NSAttributedString(
                 string: NoteTypography.placeholder,
                 attributes: NoteTypography.attributes(color: Theme.placeholder)

@@ -65,7 +65,8 @@ IME has marked text nothing is restyled; the line is styled once the composition
   plain text.
 - **Emphasis:** needs a closing marker on the same line and no space just inside the markers, so `2 * 3 * 4` stays
   plain. `***both***` is bold italic, and italic may sit inside bold.
-- **Code:** nothing inside a code span is styled as emphasis.
+- **Code:** a `*` inside a code span is not a marker. Emphasis around a code span does apply to it, as in standard
+  Markdown.
 - **Unfinished syntax** looks like plain text until its closing marker is typed.
 - **In a heading,** emphasis and code still apply, on top of bold.
 

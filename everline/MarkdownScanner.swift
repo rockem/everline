@@ -23,11 +23,12 @@ enum MarkdownScanner {
     static func spans(in line: String) -> [MarkdownSpan] {
         var styles = LineStyles(line)
         styleHeading(in: line, &styles)
-        let codes = line.matches(of: #/`[^`]+`/#).map(\.range)
-        for code in codes {
-            styles.add(.code, to: code, markerLength: 1)
+        // Code pairs or runs of `*`, whichever starts first: a `*` inside code is never a match of its own.
+        let tokens = line.matches(of: #/`[^`]*`|\*+/#).map(\.output)
+        for code in tokens where code.first == "`" && code.count > 2 {
+            styles.add(.code, to: code.startIndex ..< code.endIndex, markerLength: 1)
         }
-        styleEmphasis(in: line, outside: codes, &styles)
+        styleEmphasis(tokens.filter { $0.first == "*" && $0.count < emphasis.count }, in: line, &styles)
         return styles.spans
     }
 
@@ -40,28 +41,24 @@ enum MarkdownScanner {
 
     /// Goes through the runs of `*` from left to right. Each one closes the open runs it pairs with, innermost first;
     /// what is left of it may open.
-    private static func styleEmphasis(in line: String, outside codes: [Range<String.Index>],
-                                      _ styles: inout LineStyles) {
+    private static func styleEmphasis(_ runs: [Substring], in line: String, _ styles: inout LineStyles) {
         var open: [Substring] = []
-        for run in starRuns(in: line, outside: codes) {
+        for run in runs {
             var rest = run
-            while canClose(run, in: line), let index = open.lastIndex(where: { isPair($0, rest) }) {
+            while !rest.isEmpty, canClose(run, in: line), let index = open.lastIndex(where: { isPair($0, rest) }) {
                 let opener = open[index]
                 let length = min(opener.count, rest.count)
                 let range = opener.suffix(length).startIndex ..< rest.prefix(length).endIndex
                 styles.add(emphasis[length], to: range, markerLength: length)
-                open.replaceSubrange(index..., with: [opener.dropLast(length)])
+                open.removeSubrange(index...)
+                if opener.count > length {
+                    open.append(opener.dropLast(length))
+                }
                 rest = rest.dropFirst(length)
             }
-            if canOpen(run, in: line) {
+            if !rest.isEmpty, canOpen(run, in: line) {
                 open.append(rest)
             }
-        }
-    }
-
-    private static func starRuns(in line: String, outside codes: [Range<String.Index>]) -> [Substring] {
-        line.matches(of: #/\*+/#).map(\.output).filter { run in
-            run.count < emphasis.count && !codes.contains { $0.contains(run.startIndex) }
         }
     }
 
@@ -75,8 +72,7 @@ enum MarkdownScanner {
     /// Equal runs pair up. A run of three is also a run of one next to a run of two, but a run of two is never split:
     /// `**bold*` stays plain while its last `*` is being typed.
     private static func isPair(_ opener: Substring, _ closer: Substring) -> Bool {
-        guard !opener.isEmpty, !closer.isEmpty else { return false }
-        return opener.count == closer.count || max(opener.count, closer.count) == 3
+        opener.count == closer.count || max(opener.count, closer.count) == 3
     }
 
     private static func canOpen(_ run: Substring, in line: String) -> Bool {

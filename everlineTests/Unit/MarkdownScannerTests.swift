@@ -111,4 +111,8 @@ final class MarkdownScannerTests: XCTestCase {
     func testFourStarsArePlain() {
         assertPlain("****a****")
     }
+
+    func testEmptyCodeIsPlain() {
+        assertPlain("``x`")
+    }
 }
