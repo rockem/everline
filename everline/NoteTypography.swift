@@ -1,7 +1,7 @@
 import Foundation
 
-/// How note text looks: IBM Plex Mono Regular, 16 pt, line height 1.8, letter spacing -0.01 em. Bold lines will be
-/// weight 600 once markdown styling arrives.
+/// How note text looks: IBM Plex Mono Regular, 16 pt, line height 1.8, letter spacing -0.01 em. Bold is weight 600.
+/// Every style keeps the size, so all lines have the same height.
 enum NoteTypography {
     static let fontName = "IBMPlexMono-Regular"
     static let size: CGFloat = 16
@@ -14,6 +14,24 @@ enum NoteTypography {
     static func halfLeading(fontHeight: CGFloat, fontSize: CGFloat) -> CGFloat {
         (fontSize * lineHeightMultiple - fontHeight) / 2
     }
+
+    /// What a markdown style changes in the base attributes.
+    static func attributes(for style: MarkdownStyle) -> [NSAttributedString.Key: Any] {
+        var attributes: [NSAttributedString.Key: Any] = [:]
+        if !style.isDisjoint(with: [.bold, .italic]) { attributes[.font] = font(for: style) }
+        if style.contains(.code) { attributes[.foregroundColor] = Theme.noteCode }
+        if style.contains(.marker) { attributes[.foregroundColor] = Theme.noteMarker }
+        return attributes
+    }
+
+    static func fontName(for style: MarkdownStyle) -> String {
+        switch (style.contains(.bold), style.contains(.italic)) {
+        case (true, true): "IBMPlexMono-SemiBoldItalic"
+        case (true, false): "IBMPlexMono-SemiBold"
+        case (false, true): "IBMPlexMono-Italic"
+        case (false, false): fontName
+        }
+    }
 }
 
 #if os(macOS)
@@ -21,7 +39,12 @@ enum NoteTypography {
 
     extension NoteTypography {
         static var font: NSFont {
-            NSFont(name: fontName, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+            font(for: [])
+        }
+
+        private static func font(for style: MarkdownStyle) -> NSFont {
+            NSFont(name: fontName(for: style), size: size)
+                ?? .monospacedSystemFont(ofSize: size, weight: style.contains(.bold) ? .semibold : .regular)
         }
 
         /// The attributes every character of a note carries, typed or loaded.
@@ -50,9 +73,14 @@ enum NoteTypography {
     import UIKit
 
     extension NoteTypography {
-        /// Scales with Dynamic Type, relative to body.
         static var font: UIFont {
-            let base = UIFont(name: fontName, size: size) ?? .monospacedSystemFont(ofSize: size, weight: .regular)
+            font(for: [])
+        }
+
+        /// Scales with Dynamic Type, relative to body.
+        private static func font(for style: MarkdownStyle) -> UIFont {
+            let base = UIFont(name: fontName(for: style), size: size)
+                ?? .monospacedSystemFont(ofSize: size, weight: style.contains(.bold) ? .semibold : .regular)
             return UIFontMetrics(forTextStyle: .body).scaledFont(for: base)
         }
 
